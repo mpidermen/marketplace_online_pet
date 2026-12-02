@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from "react";
-import api, { authService } from "../services/api";
+import { authService } from "../services/api";
+import { supabase } from "../services/supabase";
 
 const AuthContext = createContext(null);
 
@@ -20,16 +21,34 @@ export function AuthProvider({ children }) {
     return stored ? JSON.parse(stored) : null;
   });
 
-  // Validasi token tersimpan ke server saat aplikasi pertama dibuka.
-  // Kalau akun sudah dihapus/di-reset (mis. setelah db:fresh) tapi browser
-  // masih menyimpan sesi lama di localStorage, otomatis logout di sini.
+  // Validasi sesi Supabase saat aplikasi pertama dibuka dan segarkan data profil.
+  // Kalau sesi sudah tidak valid / akun dinonaktifkan, otomatis logout.
+  // Gangguan jaringan sementara TIDAK memaksa logout.
   useEffect(() => {
     const stored = localStorage.getItem("petopia_user");
     if (!stored) return;
-    authService.me().catch(() => {
-      setUser(null);
-      localStorage.removeItem("petopia_user");
+    authService.me()
+      .then((res) => {
+        setUser(res.data);
+        localStorage.setItem("petopia_user", JSON.stringify(res.data));
+      })
+      .catch((err) => {
+        if (err.response?.status === 0) return; // offline / server tidak terjangkau
+        setUser(null);
+        localStorage.removeItem("petopia_user");
+        authService.logout();
+      });
+  }, []);
+
+  // Sesi berakhir / logout dari tab lain -> samakan state di tab ini
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") {
+        setUser(null);
+        localStorage.removeItem("petopia_user");
+      }
     });
+    return () => data.subscription.unsubscribe();
   }, []);
 
   // Sync cart ke localStorage
@@ -45,29 +64,27 @@ export function AuthProvider({ children }) {
 
   // ─── AUTH ──────────────────────────────────────────────────────
   const login = async (email, password) => {
-    const res = await api.post("/auth/login", { email, password });
-    const { user: userData, token } = res.data;
-    const fullUser = { ...userData, token };
+    const res = await authService.login({ email, password });
+    const fullUser = res.data.user;
     setUser(fullUser);
     localStorage.setItem("petopia_user", JSON.stringify(fullUser));
     return fullUser;
   };
 
   const register = async (data) => {
-    const res = await api.post("/auth/register", data);
-    const { user: userData, token } = res.data;
-    if (!token) {
+    const res = await authService.register(data);
+    if (res.data.pending) {
       // Seller baru, masih menunggu persetujuan admin — jangan auto-login
-      return { pending: true, user: userData };
+      return { pending: true, user: res.data.user };
     }
-    const fullUser = { ...userData, token };
+    const fullUser = res.data.user;
     setUser(fullUser);
     localStorage.setItem("petopia_user", JSON.stringify(fullUser));
     return fullUser;
   };
 
   // Update sebagian data user (mis. setelah edit profil/avatar) tanpa logout.
-  // Token tetap dipertahankan karena tidak ikut dikirim balik dari endpoint profil.
+  // Sesi (token) dikelola sendiri oleh Supabase, bukan disimpan di state ini.
   const updateUser = (partialUser) => {
     setUser(prev => {
       if (!prev) return prev;
@@ -78,6 +95,7 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
+    authService.logout();
     setUser(null);
     setCart([]);
     setBuyNowItem(null);

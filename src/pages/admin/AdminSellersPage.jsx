@@ -16,8 +16,8 @@ export default function AdminSellersPage() {
     try {
       const [sellersRes, petsRes, productsRes] = await Promise.all([
         adminService.getUsers({ role: "seller", limit: 100 }),
-        adminService.getAllPets({ limit: 100 }),
-        adminService.getAllProducts({ limit: 100 }),
+        adminService.getAllPets({ limit: 1000 }),
+        adminService.getAllProducts({ limit: 1000 }),
       ]);
       setSellers(sellersRes.data || []);
 

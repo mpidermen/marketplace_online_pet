@@ -44,7 +44,7 @@ export default function AdminStatistikPage() {
       try {
         const [statsRes, petsRes] = await Promise.all([
           adminService.getStats(),
-          petService.getAll({ limit: 100 }),
+          petService.getAll({ limit: 1000 }),
         ]);
         setStats(statsRes.data);
         setPets(petsRes.data || []);

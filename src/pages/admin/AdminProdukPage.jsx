@@ -15,8 +15,8 @@ export default function AdminProdukPage() {
     setLoading(true);
     try {
       const [petsRes, productsRes] = await Promise.all([
-        adminService.getAllPets({ limit: 100 }),
-        adminService.getAllProducts({ limit: 100 }),
+        adminService.getAllPets({ limit: 1000 }),
+        adminService.getAllProducts({ limit: 1000 }),
       ]);
       setPets(petsRes.data || []);
       setProducts(productsRes.data || []);

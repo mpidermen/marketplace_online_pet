@@ -18,6 +18,7 @@ export default function RiwayatPesananPage() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("Semua");
+  const [refreshKey, setRefreshKey] = useState(0);
 
   // Set key item yang sudah diulas
   const [reviewedSet, setReviewedSet] = useState(new Set());
@@ -46,7 +47,19 @@ export default function RiwayatPesananPage() {
       }
     };
     fetchOrders();
-  }, [activeTab]);
+  }, [activeTab, refreshKey]);
+
+  // Batalkan pesanan yang masih menunggu (stok dikembalikan oleh server)
+  const cancelOrder = async (order_id) => {
+    if (!confirm("Yakin batalkan pesanan ini?")) return;
+    try {
+      await orderService.cancel(order_id);
+      toast.success("Pesanan dibatalkan.");
+      setRefreshKey(k => k + 1);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Gagal membatalkan pesanan.");
+    }
+  };
 
   // Fetch item yang sudah diulas (sekali saat mount)
   useEffect(() => {
@@ -175,9 +188,14 @@ export default function RiwayatPesananPage() {
                   <p className="text-lg font-bold text-emerald-600">{formatRupiah(order.total_price)}</p>
                 </div>
                 {order.status === "pending" && (
-                  <button className="bg-amber-400 hover:bg-amber-500 text-white font-medium px-4 py-2 rounded-xl text-sm transition-colors">
-                    Bayar Sekarang
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => cancelOrder(order.order_id)} className="border-2 border-red-200 text-red-500 hover:bg-red-50 font-medium px-4 py-2 rounded-xl text-sm transition-colors">
+                      Batalkan
+                    </button>
+                    <button className="bg-amber-400 hover:bg-amber-500 text-white font-medium px-4 py-2 rounded-xl text-sm transition-colors">
+                      Bayar Sekarang
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
