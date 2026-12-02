@@ -9,13 +9,13 @@ export default function AdminSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  // Form state
-  const [feePct, setFeePct]         = useState("");
+  const [feePct, setFeePct] = useState("");
   const [shippingCost, setShipping] = useState("");
 
   useEffect(() => {
-    adminService.getSettings()
-      .then(res => {
+    adminService
+      .getSettings()
+      .then((res) => {
         const s = res.data;
         setSettings(s);
         setFeePct(s.platform_fee_percent ?? 10);
@@ -26,14 +26,23 @@ export default function AdminSettingsPage() {
   }, []);
 
   const handleSave = async () => {
-    const fee  = parseFloat(feePct);
+    const fee = parseFloat(feePct);
     const ship = parseFloat(shippingCost);
-    if (isNaN(fee)  || fee < 0  || fee > 100) { toast.error("Fee harus 0–100%."); return; }
-    if (isNaN(ship) || ship < 0)              { toast.error("Ongkir tidak boleh negatif."); return; }
+    if (isNaN(fee) || fee < 0 || fee > 100) {
+      toast.error("Fee harus 0–100%.");
+      return;
+    }
+    if (isNaN(ship) || ship < 0) {
+      toast.error("Ongkir tidak boleh negatif.");
+      return;
+    }
 
     setSaving(true);
     try {
-      const res = await adminService.updateSettings({ platform_fee_percent: fee, shipping_cost: ship });
+      const res = await adminService.updateSettings({
+        platform_fee_percent: fee,
+        shipping_cost: ship,
+      });
       setSettings(res.data);
       toast.success("Pengaturan berhasil disimpan!");
     } catch (err) {
@@ -43,101 +52,122 @@ export default function AdminSettingsPage() {
     }
   };
 
-  // Simulasi perhitungan dari contoh transaksi
   const exampleSubtotal = 500000;
-  const simFee     = Math.round(exampleSubtotal * (parseFloat(feePct) || 0) / 100);
-  const simPayout  = exampleSubtotal - simFee;
-  const simTotal   = exampleSubtotal + (parseFloat(shippingCost) || 0);
+  const simFee = Math.round((exampleSubtotal * (parseFloat(feePct) || 0)) / 100);
+  const simPayout = exampleSubtotal - simFee;
+  const simTotal = exampleSubtotal + (parseFloat(shippingCost) || 0);
 
   if (loading) return <LoadingSpinner />;
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8">
-      <h1 className="text-2xl font-bold text-gray-800 mb-2 flex items-center gap-2">
-        <FiSettings /> Pengaturan Platform
-      </h1>
-      <p className="text-gray-500 text-sm mb-8">Atur fee admin dan ongkos kirim yang berlaku untuk semua transaksi baru.</p>
+    <div className="max-w-2xl">
+      <div className="mb-6">
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#18221D] flex items-center gap-3">
+          <span className="w-10 h-10 rounded-2xl bg-[#EAF4EE] text-emerald-700 flex items-center justify-center">
+            <FiSettings className="text-lg" />
+          </span>
+          Pengaturan Platform
+        </h1>
+        <p className="text-[#607569] text-sm mt-1">
+          Atur fee admin dan ongkos kirim yang berlaku untuk semua transaksi baru.
+        </p>
+      </div>
 
       <div className="space-y-5">
         {/* Fee Admin */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-          <div className="flex items-center gap-2 mb-1">
-            <FiPercent className="text-emerald-500" />
-            <h2 className="text-base font-semibold text-gray-800">Fee Platform (Admin)</h2>
+        <div className="bg-white rounded-3xl border border-[#E5ECE7] shadow-[0_2px_12px_-4px_rgba(6,78,59,0.05)] p-6">
+          <div className="flex items-center gap-2.5 mb-1">
+            <FiPercent className="text-emerald-600" />
+            <h2 className="font-display text-base font-bold text-[#18221D]">
+              Fee Platform (Admin)
+            </h2>
           </div>
-          <p className="text-xs text-gray-400 mb-4">Persentase yang dipotong dari subtotal penjualan seller.</p>
+          <p className="text-xs text-[#607569] mb-4">
+            Persentase yang dipotong dari subtotal penjualan seller.
+          </p>
           <div className="flex items-center gap-3">
             <input
               type="number"
-              min="0" max="100" step="0.5"
+              min="0"
+              max="100"
+              step="0.5"
               value={feePct}
-              onChange={e => setFeePct(e.target.value)}
-              className="w-32 border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-center font-semibold text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+              onChange={(e) => setFeePct(e.target.value)}
+              className="w-36 bg-[#FAFBF9] border border-[#DCE6DF] rounded-2xl px-4 py-3 text-sm text-center font-bold text-[#18221D] tabular-nums focus:bg-white focus:outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
             />
-            <span className="text-gray-500 text-sm font-medium">%</span>
+            <span className="text-[#4B6155] text-sm font-bold">%</span>
           </div>
         </div>
 
         {/* Ongkir */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-          <div className="flex items-center gap-2 mb-1">
-            <FiTruck className="text-blue-500" />
-            <h2 className="text-base font-semibold text-gray-800">Ongkos Kirim (Flat)</h2>
+        <div className="bg-white rounded-3xl border border-[#E5ECE7] shadow-[0_2px_12px_-4px_rgba(6,78,59,0.05)] p-6">
+          <div className="flex items-center gap-2.5 mb-1">
+            <FiTruck className="text-emerald-600" />
+            <h2 className="font-display text-base font-bold text-[#18221D]">
+              Ongkos Kirim (Flat)
+            </h2>
           </div>
-          <p className="text-xs text-gray-400 mb-4">Biaya pengiriman flat yang ditambahkan ke total bayar pembeli.</p>
+          <p className="text-xs text-[#607569] mb-4">
+            Biaya pengiriman flat yang ditambahkan ke total bayar pembeli.
+          </p>
           <div className="flex items-center gap-3">
-            <span className="text-gray-500 text-sm">Rp</span>
+            <span className="text-[#4B6155] text-sm font-bold">Rp</span>
             <input
               type="number"
-              min="0" step="1000"
+              min="0"
+              step="1000"
               value={shippingCost}
-              onChange={e => setShipping(e.target.value)}
-              className="w-44 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+              onChange={(e) => setShipping(e.target.value)}
+              className="w-48 bg-[#FAFBF9] border border-[#DCE6DF] rounded-2xl px-4 py-3 text-sm font-bold text-[#18221D] tabular-nums focus:bg-white focus:outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
             />
           </div>
         </div>
 
         {/* Simulasi */}
-        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6">
+        <div className="bg-[#EEF5F0] border border-[#DCE8E0] rounded-3xl p-6">
           <div className="flex items-center gap-2 mb-3">
-            <FiInfo className="text-amber-500" />
-            <h2 className="text-sm font-semibold text-amber-700">Simulasi transaksi Rp 500.000</h2>
+            <FiInfo className="text-emerald-700" />
+            <h2 className="font-display text-sm font-bold text-emerald-900">
+              Simulasi Transaksi Rp 500.000
+            </h2>
           </div>
           <div className="space-y-2 text-sm">
-            <div className="flex justify-between text-gray-600">
+            <div className="flex justify-between text-[#4B6155]">
               <span>Subtotal produk</span>
-              <span>{formatRupiah(exampleSubtotal)}</span>
+              <span className="tabular-nums font-medium">{formatRupiah(exampleSubtotal)}</span>
             </div>
-            <div className="flex justify-between text-gray-600">
+            <div className="flex justify-between text-[#4B6155]">
               <span>Ongkos kirim</span>
-              <span>+ {formatRupiah(parseFloat(shippingCost) || 0)}</span>
+              <span className="tabular-nums font-medium">
+                + {formatRupiah(parseFloat(shippingCost) || 0)}
+              </span>
             </div>
-            <div className="border-t border-amber-200 pt-2 flex justify-between font-semibold text-gray-800">
+            <div className="border-t border-[#DCE8E0] pt-2.5 flex justify-between font-bold text-[#18221D]">
               <span>Total dibayar pembeli</span>
-              <span>{formatRupiah(simTotal)}</span>
+              <span className="tabular-nums">{formatRupiah(simTotal)}</span>
             </div>
-            <div className="border-t border-amber-200 pt-2 flex justify-between text-red-500">
+            <div className="border-t border-[#DCE8E0] pt-2.5 flex justify-between text-rose-600 font-medium">
               <span>Fee platform ({feePct || 0}%)</span>
-              <span>- {formatRupiah(simFee)}</span>
+              <span className="tabular-nums">- {formatRupiah(simFee)}</span>
             </div>
-            <div className="flex justify-between font-semibold text-emerald-600">
+            <div className="flex justify-between font-bold text-emerald-800">
               <span>Pendapatan seller</span>
-              <span>{formatRupiah(simPayout)}</span>
+              <span className="tabular-nums">{formatRupiah(simPayout)}</span>
             </div>
           </div>
         </div>
 
-        {/* Tombol Simpan */}
         <button
+          type="button"
           onClick={handleSave}
           disabled={saving}
-          className="w-full flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white font-semibold py-3 rounded-2xl text-sm transition-colors"
+          className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold py-3.5 rounded-2xl text-sm transition-colors shadow-xs"
         >
           <FiSave />
           {saving ? "Menyimpan..." : "Simpan Pengaturan"}
         </button>
 
-        <p className="text-center text-xs text-gray-400">
+        <p className="text-center text-xs text-[#7B8B82]">
           Perubahan hanya berlaku untuk pesanan baru. Pesanan yang sudah ada tidak terpengaruh.
         </p>
       </div>

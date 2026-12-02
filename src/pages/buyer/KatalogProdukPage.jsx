@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { productService, categoryService } from "../../services/api";
-import { ProductCard, EmptyState, LoadingSpinner } from "../../components/common/UIComponents";
-import { FiSearch, FiFilter, FiX } from "react-icons/fi";
+import { ProductCard, EmptyState, LoadingSpinner, formatRupiah } from "../../components/common/UIComponents";
+import { FiSearch, FiSliders, FiX } from "react-icons/fi";
 
 export default function KatalogProdukPage() {
   const [searchParams] = useSearchParams();
@@ -12,16 +12,26 @@ export default function KatalogProdukPage() {
   const [total, setTotal] = useState(0);
 
   const [search, setSearch] = useState(searchParams.get("search") || "");
-  const [category, setCategory] = useState(searchParams.get("category") ? Number(searchParams.get("category")) : 0);
+  const [category, setCategory] = useState(
+    searchParams.get("category") ? Number(searchParams.get("category")) : 0
+  );
   const [sortBy, setSortBy] = useState("newest");
   const [maxPrice, setMaxPrice] = useState(1000000);
   const [showFilter, setShowFilter] = useState(false);
 
-  const fetchProducts = async () => {
+  useEffect(() => {
+    const urlSearch = searchParams.get("search") || "";
+    const urlCategory = searchParams.get("category") ? Number(searchParams.get("category")) : 0;
+    setSearch(urlSearch);
+    setCategory(urlCategory);
+  }, [searchParams]);
+
+  const fetchProducts = async (overrideSearch) => {
     setLoading(true);
     try {
+      const q = overrideSearch !== undefined ? overrideSearch : search;
       const params = { limit: 24, sort: sortBy };
-      if (search) params.search = search;
+      if (q) params.search = q;
       if (category) params.category_id = category;
       if (maxPrice < 1000000) params.max_price = maxPrice;
 
@@ -36,66 +46,251 @@ export default function KatalogProdukPage() {
     }
   };
 
-  useEffect(() => { fetchProducts(); }, [category, sortBy, maxPrice]);
+  useEffect(() => {
+    fetchProducts();
+  }, [category, sortBy, maxPrice, searchParams]);
 
   useEffect(() => {
-    categoryService.getAll().then(res => setCategories(res.data || [])).catch(() => setCategories([]));
+    categoryService
+      .getAll()
+      .then((res) => setCategories(res.data || []))
+      .catch(() => setCategories([]));
   }, []);
 
-  const handleSearch = (e) => { e.preventDefault(); fetchProducts(); };
-  const resetFilters = () => { setSearch(""); setCategory(0); setSortBy("newest"); setMaxPrice(1000000); };
+  const handleSearch = (e) => {
+    e.preventDefault();
+    fetchProducts();
+  };
+
+  const resetFilters = () => {
+    setSearch("");
+    setCategory(0);
+    setSortBy("newest");
+    setMaxPrice(1000000);
+    fetchProducts("");
+  };
+
+  const activeCategoryName = categories.find((c) => c.category_id === category)?.name;
+  const hasActiveFilter = Boolean(search) || category !== 0 || maxPrice < 1000000;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">Katalog Produk 🛍️</h1>
-        <p className="text-gray-500 text-sm mt-1">{total} produk tersedia</p>
+      {/* Header */}
+      <div className="bg-[#EEF5F0] border border-[#DCE8E0] rounded-3xl p-6 sm:p-8 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">
+            Kebutuhan &amp; Perawatan
+          </p>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#11221B]">
+            Katalog Produk &amp; Perlengkapan
+          </h1>
+          <p className="text-[#4B6155] text-sm mt-1">
+            Pakan bernutrisi, vitamin, kandang, dan aksesoris terbaik untuk hewan peliharaan Anda.
+          </p>
+        </div>
+        <div className="bg-white/90 border border-[#DCE6DF] rounded-2xl px-4 py-3 text-left sm:text-right flex-shrink-0">
+          <p className="text-xs text-[#607569] font-medium">Total Tersedia</p>
+          <p className="font-display text-xl font-extrabold text-emerald-700 tabular-nums">
+            {total} Produk
+          </p>
+        </div>
       </div>
 
-      <div className="flex gap-3 mb-6">
-        <form onSubmit={handleSearch} className="flex-1 relative">
-          <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Cari produk..." className="w-full pl-10 pr-4 py-3 rounded-xl border-2 border-gray-200 focus:border-emerald-400 focus:outline-none text-sm" />
-          <FiSearch className="absolute left-3 top-3.5 text-gray-400" />
+      {/* Search & Controls */}
+      <div className="flex flex-col sm:flex-row gap-3 mb-5">
+        <form onSubmit={handleSearch} className="flex-1 relative flex gap-2">
+          <div className="relative flex-1">
+            <FiSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-[#7B8B82]" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari nama produk, pakan, atau perlengkapan..."
+              className="w-full pl-11 pr-4 py-3 rounded-2xl bg-white border border-[#DCE6DF] focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 focus:outline-none text-sm transition-all"
+            />
+          </div>
+          <button
+            type="submit"
+            className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-5 py-3 rounded-2xl text-sm transition-colors flex-shrink-0"
+          >
+            Cari
+          </button>
         </form>
-        <select value={sortBy} onChange={e => setSortBy(e.target.value)} className="px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-emerald-400 text-sm bg-white hidden sm:block">
-          <option value="newest">Terbaru</option>
-          <option value="price_asc">Termurah</option>
-          <option value="price_desc">Termahal</option>
-          <option value="rating">Rating Terbaik</option>
-        </select>
-        <button onClick={() => setShowFilter(!showFilter)} className="flex items-center gap-2 px-4 py-3 rounded-xl border-2 border-gray-200 hover:border-emerald-400 text-sm font-medium transition-colors">
-          <FiFilter /> Filter
-        </button>
+
+        <div className="flex gap-2.5">
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            aria-label="Urutkan produk"
+            className="flex-1 sm:flex-none px-4 py-3 rounded-2xl border border-[#DCE6DF] focus:border-emerald-500 focus:outline-none text-sm font-medium bg-white text-[#314139]"
+          >
+            <option value="newest">Terbaru</option>
+            <option value="price_asc">Termurah</option>
+            <option value="price_desc">Termahal</option>
+            <option value="rating">Rating Terbaik</option>
+          </select>
+
+          <button
+            type="button"
+            onClick={() => setShowFilter(!showFilter)}
+            className={`lg:hidden flex items-center gap-2 px-4 py-3 rounded-2xl border text-sm font-semibold transition-colors ${
+              showFilter
+                ? "bg-emerald-600 text-white border-emerald-600"
+                : "bg-white border-[#DCE6DF] text-[#314139] hover:border-emerald-400"
+            }`}
+          >
+            <FiSliders /> Filter
+          </button>
+        </div>
       </div>
 
-      <div className="flex gap-6">
-        <aside className={`${showFilter ? "block" : "hidden"} lg:block w-56 flex-shrink-0`}>
-          <div className="bg-white rounded-2xl border border-gray-100 p-5 sticky top-24">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold text-gray-800">Kategori</h3>
-              <button onClick={resetFilters} className="text-xs text-red-400 flex items-center gap-1"><FiX /> Reset</button>
+      {/* Active filter chips */}
+      {hasActiveFilter && (
+        <div className="flex flex-wrap items-center gap-2 mb-5">
+          <span className="text-xs font-semibold text-[#607569]">Filter aktif:</span>
+          {category !== 0 && (
+            <button
+              type="button"
+              onClick={() => setCategory(0)}
+              className="inline-flex items-center gap-1.5 bg-[#EAF4EE] text-emerald-800 text-xs font-semibold px-3 py-1.5 rounded-full"
+            >
+              Kategori: {activeCategoryName || category} <FiX />
+            </button>
+          )}
+          {maxPrice < 1000000 && (
+            <button
+              type="button"
+              onClick={() => setMaxPrice(1000000)}
+              className="inline-flex items-center gap-1.5 bg-[#EAF4EE] text-emerald-800 text-xs font-semibold px-3 py-1.5 rounded-full"
+            >
+              Maks: {formatRupiah(maxPrice)} <FiX />
+            </button>
+          )}
+          {search && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                fetchProducts("");
+              }}
+              className="inline-flex items-center gap-1.5 bg-[#EAF4EE] text-emerald-800 text-xs font-semibold px-3 py-1.5 rounded-full"
+            >
+              Kata kunci: "{search}" <FiX />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="text-xs font-semibold text-rose-600 hover:underline ml-1"
+          >
+            Reset semua
+          </button>
+        </div>
+      )}
+
+      <div className="flex flex-col lg:flex-row gap-6">
+        <aside className={`${showFilter ? "block" : "hidden"} lg:block w-full lg:w-64 flex-shrink-0`}>
+          <div className="bg-white rounded-3xl border border-[#E5ECE7] p-5 shadow-[0_2px_12px_-4px_rgba(6,78,59,0.05)] lg:sticky lg:top-24 space-y-6">
+            <div className="flex items-center justify-between pb-3 border-b border-[#EFF4F0]">
+              <h3 className="font-display font-bold text-[#18221D] flex items-center gap-2 text-sm">
+                <FiSliders className="text-emerald-600" /> Filter Produk
+              </h3>
+              {hasActiveFilter && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="text-xs font-semibold text-rose-600 hover:text-rose-700 flex items-center gap-1"
+                >
+                  <FiX /> Reset
+                </button>
+              )}
             </div>
-            <button onClick={() => setCategory(0)} className={`w-full text-left px-3 py-2 rounded-lg text-sm mb-1 transition-colors ${category === 0 ? "bg-emerald-500 text-white" : "text-gray-600 hover:bg-gray-100"}`}>Semua Kategori</button>
-            {categories.map(cat => (
-              <button key={cat.category_id} onClick={() => setCategory(cat.category_id)} className={`w-full text-left px-3 py-2 rounded-lg text-sm mb-1 transition-colors flex items-center gap-2 ${category === cat.category_id ? "bg-emerald-500 text-white" : "text-gray-600 hover:bg-gray-100"}`}>
-                <span>{cat.icon}</span> {cat.name}
-              </button>
-            ))}
-            <div className="mt-4">
-              <p className="text-sm font-semibold text-gray-600 mb-2">Harga Maks: Rp {maxPrice.toLocaleString("id-ID")}</p>
-              <input type="range" min="10000" max="1000000" step="10000" value={maxPrice} onChange={e => setMaxPrice(Number(e.target.value))} className="w-full accent-emerald-500" />
+
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#607569] mb-2.5">
+                Kategori
+              </p>
+              <div className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() => setCategory(0)}
+                  className={`w-full text-left px-3.5 py-2 rounded-xl text-sm font-medium transition-all ${
+                    category === 0
+                      ? "bg-emerald-600 text-white shadow-xs"
+                      : "text-[#3F5248] hover:bg-[#F4F8F5]"
+                  }`}
+                >
+                  Semua Kategori
+                </button>
+                {categories.map((cat) => (
+                  <button
+                    key={cat.category_id}
+                    type="button"
+                    onClick={() => setCategory(cat.category_id)}
+                    className={`w-full text-left px-3.5 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-2 ${
+                      category === cat.category_id
+                        ? "bg-emerald-600 text-white shadow-xs"
+                        : "text-[#3F5248] hover:bg-[#F4F8F5]"
+                    }`}
+                  >
+                    <span>{cat.icon}</span>
+                    <span className="truncate">{cat.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#607569]">
+                  Harga Maksimal
+                </p>
+                <span className="text-xs font-bold text-emerald-700 tabular-nums">
+                  {maxPrice >= 1000000 ? "Semua" : formatRupiah(maxPrice)}
+                </span>
+              </div>
+              <input
+                type="range"
+                min="10000"
+                max="1000000"
+                step="10000"
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(Number(e.target.value))}
+                className="w-full accent-emerald-600 cursor-pointer"
+              />
+              <div className="flex justify-between text-[11px] text-[#7B8B82] mt-1 tabular-nums">
+                <span>Rp 10rb</span>
+                <span>Rp 1jt+</span>
+              </div>
             </div>
           </div>
         </aside>
-        <div className="flex-1">
+
+        <div className="flex-1 min-w-0">
           {loading ? (
             <LoadingSpinner />
           ) : products.length === 0 ? (
-            <EmptyState icon="🔍" title="Produk tidak ditemukan" desc="Coba ubah filter atau kata kunci." action={<button onClick={resetFilters} className="bg-emerald-500 text-white px-6 py-2 rounded-full text-sm">Reset</button>} />
+            <EmptyState
+              icon="🔍"
+              title="Produk tidak ditemukan"
+              desc="Coba ubah kategori, rentang harga, atau kata kunci pencarian Anda."
+              action={
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-full text-sm font-semibold transition-colors"
+                >
+                  Reset Filter
+                </button>
+              }
+            />
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {products.map(p => (
-                <ProductCard key={p.product_id} product={{ ...p, rating: p.avg_rating || 0, sold: p.review_count || 0 }} />
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-5">
+              {products.map((p) => (
+                <ProductCard
+                  key={p.product_id}
+                  product={{ ...p, rating: p.avg_rating || 0, sold: p.review_count || 0 }}
+                />
               ))}
             </div>
           )}

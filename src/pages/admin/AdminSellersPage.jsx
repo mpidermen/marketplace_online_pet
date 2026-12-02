@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { adminService } from "../../services/api";
-import { LoadingSpinner } from "../../components/common/UIComponents";
+import { LoadingSpinner, FALLBACK_IMG } from "../../components/common/UIComponents";
 import { FiSearch, FiCheck, FiX, FiTrash2 } from "react-icons/fi";
 import toast from "react-hot-toast";
 
@@ -22,11 +22,15 @@ export default function AdminSellersPage() {
       setSellers(sellersRes.data || []);
 
       const pCounts = {};
-      (petsRes.data || []).forEach(p => { pCounts[p.seller_id] = (pCounts[p.seller_id] || 0) + 1; });
+      (petsRes.data || []).forEach((p) => {
+        pCounts[p.seller_id] = (pCounts[p.seller_id] || 0) + 1;
+      });
       setPetCounts(pCounts);
 
       const prCounts = {};
-      (productsRes.data || []).forEach(p => { prCounts[p.seller_id] = (prCounts[p.seller_id] || 0) + 1; });
+      (productsRes.data || []).forEach((p) => {
+        prCounts[p.seller_id] = (prCounts[p.seller_id] || 0) + 1;
+      });
       setProductCounts(prCounts);
     } catch (err) {
       toast.error("Gagal memuat data seller.");
@@ -35,10 +39,14 @@ export default function AdminSellersPage() {
     }
   };
 
-  useEffect(() => { fetchData(); }, []);
+  useEffect(() => {
+    fetchData();
+  }, []);
 
-  const filtered = sellers.filter(s =>
-    s.name.toLowerCase().includes(search.toLowerCase()) || s.email.toLowerCase().includes(search.toLowerCase())
+  const filtered = sellers.filter(
+    (s) =>
+      s.name.toLowerCase().includes(search.toLowerCase()) ||
+      s.email.toLowerCase().includes(search.toLowerCase())
   );
 
   const getPetCount = (sellerId) => petCounts[sellerId] || 0;
@@ -75,56 +83,110 @@ export default function AdminSellersPage() {
   };
 
   return (
-    <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">Kelola Seller</h1>
-        <p className="text-gray-500 text-sm mt-1">{sellers.length} seller terdaftar</p>
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#18221D]">
+          Kelola Seller
+        </h1>
+        <p className="text-[#607569] text-sm mt-1 tabular-nums">{sellers.length} seller terdaftar</p>
       </div>
 
-      <div className="relative mb-6 max-w-md">
-        <FiSearch className="absolute left-3 top-3 text-gray-400" />
-        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Cari nama atau email seller..." className="w-full pl-9 pr-4 py-2.5 rounded-xl border-2 border-gray-200 focus:border-emerald-400 focus:outline-none text-sm" />
+      <div className="relative max-w-md">
+        <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7B8B82]" />
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Cari nama atau email seller..."
+          className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-[#DCE6DF] focus:border-emerald-500 focus:outline-none text-sm"
+        />
       </div>
 
-      {loading ? <LoadingSpinner /> : (
+      {loading ? (
+        <LoadingSpinner />
+      ) : (
         <div className="grid gap-4">
-          {filtered.map(seller => (
-            <div key={seller.user_id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+          {filtered.map((seller) => (
+            <div
+              key={seller.user_id}
+              className="bg-white rounded-3xl border border-[#E5ECE7] shadow-[0_2px_12px_-4px_rgba(6,78,59,0.05)] p-5 sm:p-6"
+            >
               <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                <div className="flex items-center gap-4 flex-1">
-                  <img src={seller.avatar_url} alt={seller.name} className="w-14 h-14 rounded-2xl" onError={e => e.target.src="https://via.placeholder.com/56?text=img"} />
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <p className="font-bold text-gray-800">{seller.name}</p>
-                      <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${seller.is_verified ? "bg-emerald-100 text-emerald-600" : "bg-red-100 text-red-500"}`}>
-                        {seller.is_verified ? "✓ Terverifikasi" : "✗ Belum Verifikasi"}
+                <div className="flex items-center gap-4 flex-1 min-w-0">
+                  <div className="w-14 h-14 rounded-2xl bg-[#EAF4EE] flex items-center justify-center font-display font-bold text-emerald-800 text-lg overflow-hidden flex-shrink-0">
+                    {seller.avatar_url ? (
+                      <img
+                        src={seller.avatar_url}
+                        alt={seller.name}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = FALLBACK_IMG;
+                        }}
+                      />
+                    ) : (
+                      seller.name?.charAt(0).toUpperCase() || "S"
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-display font-bold text-[#18221D] truncate">
+                        {seller.name}
+                      </p>
+                      <span
+                        className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                          seller.is_verified
+                            ? "bg-[#EAF4EE] text-emerald-800"
+                            : "bg-amber-50 text-amber-700 border border-amber-200/70"
+                        }`}
+                      >
+                        {seller.is_verified ? "✓ Terverifikasi" : "Menunggu Verifikasi"}
                       </span>
                     </div>
-                    <p className="text-sm text-gray-400 mt-0.5">{seller.email}</p>
-                    <p className="text-xs text-gray-400">{seller.phone}</p>
+                    <p className="text-sm text-[#4B6155] mt-0.5 truncate">{seller.email}</p>
+                    <p className="text-xs text-[#7B8B82]">{seller.phone || "-"}</p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-6 sm:text-right">
-                  <div>
-                    <p className="text-xl font-bold text-gray-800">{getPetCount(seller.user_id)}</p>
-                    <p className="text-xs text-gray-400">Hewan</p>
+                <div className="flex flex-wrap items-center justify-between sm:justify-end gap-5 pt-3 sm:pt-0 border-t sm:border-t-0 border-[#EFF4F0]">
+                  <div className="flex items-center gap-5">
+                    <div className="text-center">
+                      <p className="font-display text-xl font-extrabold text-[#18221D] tabular-nums">
+                        {getPetCount(seller.user_id)}
+                      </p>
+                      <p className="text-[11px] text-[#607569]">Hewan</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="font-display text-xl font-extrabold text-[#18221D] tabular-nums">
+                        {getProductCount(seller.user_id)}
+                      </p>
+                      <p className="text-[11px] text-[#607569]">Produk</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-xl font-bold text-gray-800">{getProductCount(seller.user_id)}</p>
-                    <p className="text-xs text-gray-400">Produk</p>
-                  </div>
+
                   <div className="flex items-center gap-2">
                     {seller.is_verified ? (
-                      <button onClick={() => handleRevoke(seller.user_id)} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-red-50 text-red-500 hover:bg-red-100 transition-colors">
+                      <button
+                        type="button"
+                        onClick={() => handleRevoke(seller.user_id)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 transition-colors"
+                      >
                         <FiX /> Cabut
                       </button>
                     ) : (
-                      <button onClick={() => handleApprove(seller.user_id)} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition-colors">
+                      <button
+                        type="button"
+                        onClick={() => handleApprove(seller.user_id)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors"
+                      >
                         <FiCheck /> Verifikasi
                       </button>
                     )}
-                    <button onClick={() => handleDelete(seller.user_id)} className="p-2 text-red-400 hover:bg-red-50 rounded-lg transition-colors">
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(seller.user_id)}
+                      title="Nonaktifkan Seller"
+                      className="p-2 text-rose-500 hover:bg-rose-50 rounded-xl transition-colors"
+                    >
                       <FiTrash2 />
                     </button>
                   </div>
@@ -133,9 +195,9 @@ export default function AdminSellersPage() {
             </div>
           ))}
           {filtered.length === 0 && (
-            <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center text-gray-400">
+            <div className="bg-white rounded-3xl border border-[#E5ECE7] p-12 text-center text-[#7B8B82]">
               <p className="text-3xl mb-2">🏪</p>
-              <p className="text-sm">Tidak ada seller yang cocok.</p>
+              <p className="text-sm font-medium">Tidak ada seller yang cocok.</p>
             </div>
           )}
         </div>

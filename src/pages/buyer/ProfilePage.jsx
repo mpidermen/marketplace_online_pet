@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { userService } from "../../services/api";
 import { ImageUploadField } from "../../components/common/UIComponents";
-import { FiUser, FiMail, FiPhone, FiEdit2, FiCheck, FiMapPin } from "react-icons/fi";
+import { FiUser, FiMail, FiPhone, FiEdit2, FiCheck, FiMapPin, FiLock, FiCalendar, FiX } from "react-icons/fi";
 import toast from "react-hot-toast";
 
 export default function ProfilePage() {
@@ -26,7 +26,7 @@ export default function ProfilePage() {
     setLoading(true);
     try {
       const res = await userService.updateProfile(form);
-      updateUser(res.data); // refresh data user di seluruh aplikasi (navbar, dsb)
+      updateUser(res.data);
       toast.success("Profil berhasil diperbarui!");
       setEditing(false);
     } catch (err) {
@@ -52,7 +52,10 @@ export default function ProfilePage() {
     }
     setPwLoading(true);
     try {
-      await userService.updateProfile({ password: pwForm.password, new_password: pwForm.new_password });
+      await userService.updateProfile({
+        password: pwForm.password,
+        new_password: pwForm.new_password,
+      });
       toast.success("Password berhasil diubah!");
       setPwForm({ password: "", new_password: "", confirm_password: "" });
       setChangingPassword(false);
@@ -64,133 +67,247 @@ export default function ProfilePage() {
     }
   };
 
-  return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <h1 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
-        <FiUser /> Profil Saya
-      </h1>
+  const inputCls =
+    "w-full px-4 py-3 rounded-2xl bg-[#FAFBF9] border border-emerald-300 focus:bg-white focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 focus:outline-none text-sm font-medium transition-all";
 
-      <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="bg-gradient-to-r from-emerald-500 to-teal-400 h-28 relative" />
-        <div className="px-6 pb-6 -mt-14">
-          <div className="flex items-end justify-between mb-6">
+  return (
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="mb-6">
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#18221D] flex items-center gap-3">
+          <span className="w-10 h-10 rounded-2xl bg-[#EAF4EE] text-emerald-700 flex items-center justify-center">
+            <FiUser className="text-lg" />
+          </span>
+          Profil Akun
+        </h1>
+        <p className="text-sm text-[#607569] mt-1">
+          Kelola informasi pribadi, alamat pengiriman, dan keamanan akun Anda.
+        </p>
+      </div>
+
+      {/* Profile Card */}
+      <div className="bg-white rounded-3xl border border-[#E5ECE7] shadow-[0_4px_20px_-6px_rgba(6,78,59,0.08)] overflow-hidden">
+        <div className="bg-gradient-to-r from-[#0F241D] via-[#174032] to-emerald-700 h-32 relative" />
+        <div className="px-6 sm:px-8 pb-8 -mt-14 relative">
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-7">
             <div className="relative">
-              <div className="w-24 h-24 rounded-2xl border-4 border-white shadow-md bg-emerald-100 flex items-center justify-center text-4xl overflow-hidden">
-                {(editing ? form.avatar_url : user?.avatar_url)
-                  ? <img src={editing ? form.avatar_url : user.avatar_url} alt={user?.name} className="w-full h-full object-cover" />
-                  : "🐾"
-                }
+              <div className="w-24 h-24 rounded-3xl border-4 border-white shadow-lg bg-[#EAF4EE] flex items-center justify-center text-4xl overflow-hidden">
+                {(editing ? form.avatar_url : user?.avatar_url) ? (
+                  <img
+                    src={editing ? form.avatar_url : user.avatar_url}
+                    alt={user?.name}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span className="font-display font-extrabold text-emerald-800 text-3xl">
+                    {user?.name ? user.name.charAt(0).toUpperCase() : "🐾"}
+                  </span>
+                )}
               </div>
-              <div className="absolute -bottom-1 -right-1 bg-emerald-500 text-white text-xs px-2 py-0.5 rounded-full capitalize font-medium">
+              <span className="absolute -bottom-1 -right-2 bg-emerald-600 text-white text-[11px] px-2.5 py-0.5 rounded-full capitalize font-bold shadow-xs border-2 border-white">
                 {user?.role}
-              </div>
+              </span>
             </div>
-            <button
-              onClick={() => {
-                if (editing) {
-                  handleSave();
-                } else {
-                  setForm({
-                    name: user?.name || "",
-                    phone: user?.phone || "",
-                    avatar_url: user?.avatar_url || "",
-                    address: user?.address || "",
-                    city: user?.city || "",
-                    postal_code: user?.postal_code || "",
-                  });
-                  setEditing(true);
-                }
-              }}
-              disabled={loading}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${editing ? "bg-emerald-500 text-white" : "border-2 border-gray-200 text-gray-600 hover:border-emerald-400"}`}
-            >
-              {loading
-                ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                : editing ? <><FiCheck /> Simpan</> : <><FiEdit2 /> Edit Profil</>
-              }
-            </button>
+
+            <div className="flex items-center gap-2">
+              {editing && (
+                <button
+                  type="button"
+                  onClick={() => setEditing(false)}
+                  disabled={loading}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-sm font-semibold border border-[#DCE6DF] text-[#4B6155] hover:bg-[#F4F8F5] transition-colors"
+                >
+                  <FiX /> Batal
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (editing) {
+                    handleSave();
+                  } else {
+                    setForm({
+                      name: user?.name || "",
+                      phone: user?.phone || "",
+                      avatar_url: user?.avatar_url || "",
+                      address: user?.address || "",
+                      city: user?.city || "",
+                      postal_code: user?.postal_code || "",
+                    });
+                    setEditing(true);
+                  }
+                }}
+                disabled={loading}
+                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-semibold transition-all ${
+                  editing
+                    ? "bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
+                    : "border border-[#DCE6DF] bg-white text-[#314139] hover:border-emerald-400 hover:text-emerald-800"
+                }`}
+              >
+                {loading ? (
+                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : editing ? (
+                  <>
+                    <FiCheck /> Simpan Perubahan
+                  </>
+                ) : (
+                  <>
+                    <FiEdit2 /> Edit Profil
+                  </>
+                )}
+              </button>
+            </div>
           </div>
 
-          <div className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-gray-400 mb-1.5 uppercase tracking-wider">Nama</label>
-              {editing ? (
-                <input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} className="w-full px-4 py-3 rounded-xl border-2 border-emerald-300 focus:outline-none text-sm font-medium" />
-              ) : (
-                <p className="text-gray-800 font-semibold px-4 py-3 bg-gray-50 rounded-xl">{user?.name}</p>
-              )}
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-gray-400 mb-1.5 uppercase tracking-wider">Email</label>
-              <div className="flex items-center gap-3 px-4 py-3 bg-gray-50 rounded-xl">
-                <FiMail className="text-gray-400" />
-                <p className="text-gray-600 text-sm">{user?.email}</p>
+          <div className="space-y-5">
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#607569] mb-1.5">
+                  Nama
+                </label>
+                {editing ? (
+                  <input
+                    value={form.name}
+                    onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                    className={inputCls}
+                  />
+                ) : (
+                  <div className="flex items-center gap-3 px-4 py-3 bg-[#F8FAF8] border border-[#EFF4F0] rounded-2xl">
+                    <FiUser className="text-emerald-600 flex-shrink-0" />
+                    <p className="text-[#18221D] font-semibold text-sm">{user?.name}</p>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#607569] mb-1.5">
+                  No. HP
+                </label>
+                {editing ? (
+                  <input
+                    value={form.phone}
+                    onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
+                    className={inputCls}
+                  />
+                ) : (
+                  <div className="flex items-center gap-3 px-4 py-3 bg-[#F8FAF8] border border-[#EFF4F0] rounded-2xl">
+                    <FiPhone className="text-emerald-600 flex-shrink-0" />
+                    <p className="text-[#314139] text-sm">{user?.phone || "-"}</p>
+                  </div>
+                )}
               </div>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-gray-400 mb-1.5 uppercase tracking-wider">No. HP</label>
-              {editing ? (
-                <input value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} className="w-full px-4 py-3 rounded-xl border-2 border-emerald-300 focus:outline-none text-sm" />
-              ) : (
-                <div className="flex items-center gap-3 px-4 py-3 bg-gray-50 rounded-xl">
-                  <FiPhone className="text-gray-400" />
-                  <p className="text-gray-600 text-sm">{user?.phone || "-"}</p>
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#607569] mb-1.5">
+                  Email
+                </label>
+                <div className="flex items-center gap-3 px-4 py-3 bg-[#F8FAF8] border border-[#EFF4F0] rounded-2xl">
+                  <FiMail className="text-[#7B8B82] flex-shrink-0" />
+                  <p className="text-[#4B6155] text-sm truncate">{user?.email}</p>
                 </div>
-              )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#607569] mb-1.5">
+                  Bergabung Sejak
+                </label>
+                <div className="flex items-center gap-3 px-4 py-3 bg-[#F8FAF8] border border-[#EFF4F0] rounded-2xl">
+                  <FiCalendar className="text-[#7B8B82] flex-shrink-0" />
+                  <p className="text-[#4B6155] text-sm">
+                    {user?.created_at
+                      ? new Date(user.created_at).toLocaleDateString("id-ID", {
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                        })
+                      : "-"}
+                  </p>
+                </div>
+              </div>
             </div>
+
             {editing && (
               <div>
-                <label className="block text-xs font-semibold text-gray-400 mb-1.5 uppercase tracking-wider">Foto Profil</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#607569] mb-2">
+                  Foto Profil
+                </label>
                 <ImageUploadField
                   value={form.avatar_url}
-                  onChange={url => setForm(p => ({ ...p, avatar_url: url }))}
+                  onChange={(url) => setForm((p) => ({ ...p, avatar_url: url }))}
                   shape="circle"
                   label="Pilih dari Galeri"
                 />
               </div>
             )}
+
             <div>
-              <label className="block text-xs font-semibold text-gray-400 mb-1.5 uppercase tracking-wider">Alamat Pengiriman</label>
+              <label className="block text-xs font-bold uppercase tracking-wider text-[#607569] mb-1.5">
+                Alamat Pengiriman
+              </label>
               {editing ? (
-                <div className="space-y-2">
-                  <textarea value={form.address} onChange={e => setForm(p => ({ ...p, address: e.target.value }))} rows={2} placeholder="Nama jalan, nomor rumah, RT/RW..." className="w-full px-4 py-3 rounded-xl border-2 border-emerald-300 focus:outline-none text-sm resize-none" />
-                  <div className="grid grid-cols-2 gap-2">
-                    <input value={form.city} onChange={e => setForm(p => ({ ...p, city: e.target.value }))} placeholder="Kota" className="w-full px-4 py-3 rounded-xl border-2 border-emerald-300 focus:outline-none text-sm" />
-                    <input value={form.postal_code} onChange={e => setForm(p => ({ ...p, postal_code: e.target.value }))} placeholder="Kode Pos" className="w-full px-4 py-3 rounded-xl border-2 border-emerald-300 focus:outline-none text-sm" />
+                <div className="space-y-2.5">
+                  <textarea
+                    value={form.address}
+                    onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))}
+                    rows={2}
+                    placeholder="Nama jalan, nomor rumah, RT/RW..."
+                    className={`${inputCls} resize-none`}
+                  />
+                  <div className="grid grid-cols-2 gap-3">
+                    <input
+                      value={form.city}
+                      onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))}
+                      placeholder="Kota"
+                      className={inputCls}
+                    />
+                    <input
+                      value={form.postal_code}
+                      onChange={(e) => setForm((p) => ({ ...p, postal_code: e.target.value }))}
+                      placeholder="Kode Pos"
+                      className={inputCls}
+                    />
                   </div>
-                  <p className="text-xs text-gray-400">Alamat ini akan otomatis terisi setiap kamu checkout.</p>
+                  <p className="text-xs text-[#7B8B82]">
+                    Alamat ini akan otomatis terisi setiap Anda melakukan checkout.
+                  </p>
                 </div>
               ) : (
-                <div className="flex items-start gap-3 px-4 py-3 bg-gray-50 rounded-xl">
-                  <FiMapPin className="text-gray-400 mt-0.5 flex-shrink-0" />
-                  <p className="text-gray-600 text-sm">
+                <div className="flex items-start gap-3 px-4 py-3 bg-[#F8FAF8] border border-[#EFF4F0] rounded-2xl">
+                  <FiMapPin className="text-emerald-600 mt-0.5 flex-shrink-0" />
+                  <p className="text-[#314139] text-sm">
                     {user?.address
-                      ? `${user.address}${user.city ? `, ${user.city}` : ""}${user.postal_code ? ` ${user.postal_code}` : ""}`
+                      ? `${user.address}${user.city ? `, ${user.city}` : ""}${
+                          user.postal_code ? ` ${user.postal_code}` : ""
+                        }`
                       : "Belum diisi"}
                   </p>
                 </div>
               )}
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-gray-400 mb-1.5 uppercase tracking-wider">Bergabung sejak</label>
-              <p className="text-gray-600 text-sm px-4 py-3 bg-gray-50 rounded-xl">
-                {user?.created_at ? new Date(user.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "-"}
-              </p>
-            </div>
           </div>
         </div>
       </div>
 
-      <div className="mt-4 bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm font-semibold text-gray-800">🔒 Keamanan Akun</p>
-            <p className="text-xs text-gray-400 mt-0.5">Ubah password akun kamu di sini.</p>
+      {/* Account Security */}
+      <div className="mt-6 bg-white rounded-3xl border border-[#E5ECE7] shadow-[0_2px_12px_-4px_rgba(6,78,59,0.05)] p-6 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-2xl bg-[#EAF4EE] text-emerald-700 flex items-center justify-center flex-shrink-0">
+              <FiLock />
+            </div>
+            <div>
+              <p className="font-display text-base font-bold text-[#18221D]">Keamanan Akun</p>
+              <p className="text-xs text-[#607569] mt-0.5">
+                Perbarui password akun secara berkala untuk menjaga keamanan.
+              </p>
+            </div>
           </div>
           {!changingPassword && (
             <button
+              type="button"
               onClick={() => setChangingPassword(true)}
-              className="px-4 py-2 rounded-xl text-sm font-medium border-2 border-gray-200 text-gray-600 hover:border-emerald-400 transition-colors"
+              className="px-4 py-2.5 rounded-2xl text-sm font-semibold border border-[#DCE6DF] text-[#314139] hover:border-emerald-400 hover:text-emerald-800 transition-colors"
             >
               Ubah Password
             </button>
@@ -198,52 +315,70 @@ export default function ProfilePage() {
         </div>
 
         {changingPassword && (
-          <div className="mt-4 space-y-3">
+          <div className="mt-6 pt-5 border-t border-[#EFF4F0] space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-gray-400 mb-1.5 uppercase tracking-wider">Password Lama</label>
+              <label className="block text-xs font-bold uppercase tracking-wider text-[#607569] mb-1.5">
+                Password Lama
+              </label>
               <input
                 type="password"
                 value={pwForm.password}
-                onChange={e => setPwForm(p => ({ ...p, password: e.target.value }))}
-                className="w-full px-4 py-3 rounded-xl border-2 border-emerald-300 focus:outline-none text-sm"
+                onChange={(e) => setPwForm((p) => ({ ...p, password: e.target.value }))}
+                className={inputCls}
                 placeholder="Masukkan password lama"
               />
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-gray-400 mb-1.5 uppercase tracking-wider">Password Baru</label>
-              <input
-                type="password"
-                value={pwForm.new_password}
-                onChange={e => setPwForm(p => ({ ...p, new_password: e.target.value }))}
-                className="w-full px-4 py-3 rounded-xl border-2 border-emerald-300 focus:outline-none text-sm"
-                placeholder="Minimal 6 karakter"
-              />
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#607569] mb-1.5">
+                  Password Baru
+                </label>
+                <input
+                  type="password"
+                  value={pwForm.new_password}
+                  onChange={(e) => setPwForm((p) => ({ ...p, new_password: e.target.value }))}
+                  className={inputCls}
+                  placeholder="Minimal 6 karakter"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#607569] mb-1.5">
+                  Konfirmasi Password Baru
+                </label>
+                <input
+                  type="password"
+                  value={pwForm.confirm_password}
+                  onChange={(e) =>
+                    setPwForm((p) => ({ ...p, confirm_password: e.target.value }))
+                  }
+                  className={inputCls}
+                  placeholder="Ulangi password baru"
+                />
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-gray-400 mb-1.5 uppercase tracking-wider">Konfirmasi Password Baru</label>
-              <input
-                type="password"
-                value={pwForm.confirm_password}
-                onChange={e => setPwForm(p => ({ ...p, confirm_password: e.target.value }))}
-                className="w-full px-4 py-3 rounded-xl border-2 border-emerald-300 focus:outline-none text-sm"
-                placeholder="Ulangi password baru"
-              />
-            </div>
-            <div className="flex gap-2 pt-1">
+            <div className="flex gap-3 pt-1">
               <button
+                type="button"
                 onClick={handleChangePassword}
                 disabled={pwLoading}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-emerald-500 text-white hover:bg-emerald-600 transition-colors disabled:opacity-60"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors disabled:opacity-60"
               >
-                {pwLoading
-                  ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  : <><FiCheck /> Simpan Password</>
-                }
+                {pwLoading ? (
+                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <>
+                    <FiCheck /> Simpan Password
+                  </>
+                )}
               </button>
               <button
-                onClick={() => { setChangingPassword(false); setPwForm({ password: "", new_password: "", confirm_password: "" }); }}
+                type="button"
+                onClick={() => {
+                  setChangingPassword(false);
+                  setPwForm({ password: "", new_password: "", confirm_password: "" });
+                }}
                 disabled={pwLoading}
-                className="px-4 py-2 rounded-xl text-sm font-medium border-2 border-gray-200 text-gray-600 hover:border-gray-300 transition-colors"
+                className="px-5 py-2.5 rounded-2xl text-sm font-semibold border border-[#DCE6DF] text-[#4B6155] hover:bg-[#F4F8F5] transition-colors"
               >
                 Batal
               </button>

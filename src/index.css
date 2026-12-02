@@ -1,12 +1,79 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #10b981;
-  --color-primary-dark: #059669;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+
+  --color-primary: #059669;
+  --color-primary-dark: #047857;
   --color-primary-light: #d1fae5;
-  --color-secondary: #f59e0b;
-  --color-accent: #6366f1;
+  --color-sage-50: #f4f8f5;
+  --color-sage-100: #e7f0ea;
+  --color-sage-200: #cfe0d5;
+  --color-sage-600: #4a6b58;
+  --color-forest-900: #0f241d;
+  --color-forest-950: #091712;
+  --color-warm-50: #faf9f6;
+  --color-warm-100: #f3f1ec;
+  --color-secondary: #d97706;
+  --color-accent: #10b981;
 }
 
-* { box-sizing: border-box; }
-body { font-family: 'Inter', sans-serif; }
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #f8faf8;
+    color: #18221d;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Subtle utility classes for Petopia UI */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes pulseSoft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.animate-pulse-soft {
+  animation: pulseSoft 2s ease-in-out infinite;
+}

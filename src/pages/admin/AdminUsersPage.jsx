@@ -27,9 +27,14 @@ export default function AdminUsersPage() {
     }
   };
 
-  useEffect(() => { fetchUsers(); }, [roleFilter]);
+  useEffect(() => {
+    fetchUsers();
+  }, [roleFilter]);
 
-  const handleSearch = (e) => { e.preventDefault(); fetchUsers(); };
+  const handleSearch = (e) => {
+    e.preventDefault();
+    fetchUsers();
+  };
 
   const handleRoleChange = async (id, newRole) => {
     try {
@@ -53,71 +58,126 @@ export default function AdminUsersPage() {
   };
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">Kelola User</h1>
-          <p className="text-gray-500 text-sm mt-1">{total} user terdaftar</p>
-        </div>
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#18221D]">
+          Kelola User
+        </h1>
+        <p className="text-[#607569] text-sm mt-1 tabular-nums">{total} user terdaftar aktif</p>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-3 mb-6">
-        <form onSubmit={handleSearch} className="relative flex-1">
-          <FiSearch className="absolute left-3 top-3 text-gray-400" />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Cari nama atau email..." className="w-full pl-9 pr-4 py-2.5 rounded-xl border-2 border-gray-200 focus:border-emerald-400 focus:outline-none text-sm" />
+      <div className="flex flex-col sm:flex-row gap-3">
+        <form onSubmit={handleSearch} className="relative flex-1 flex gap-2">
+          <div className="relative flex-1">
+            <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7B8B82]" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari nama atau email..."
+              className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-[#DCE6DF] focus:border-emerald-500 focus:outline-none text-sm"
+            />
+          </div>
+          <button
+            type="submit"
+            className="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors"
+          >
+            Cari
+          </button>
         </form>
-        <div className="flex gap-2">
-          {["Semua", "buyer", "seller", "admin"].map(r => (
-            <button key={r} onClick={() => setRoleFilter(r)} className={`px-4 py-2.5 rounded-xl text-sm font-medium capitalize transition-colors ${roleFilter === r ? "bg-emerald-500 text-white" : "bg-white border-2 border-gray-200 text-gray-500 hover:border-gray-300"}`}>
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {["Semua", "buyer", "seller", "admin"].map((r) => (
+            <button
+              key={r}
+              type="button"
+              onClick={() => setRoleFilter(r)}
+              className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold capitalize transition-all flex-shrink-0 ${
+                roleFilter === r
+                  ? "bg-emerald-600 text-white shadow-xs"
+                  : "bg-white border border-[#DCE6DF] text-[#4B6155] hover:bg-[#EAF4EE]"
+              }`}
+            >
               {r}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        {loading ? <LoadingSpinner /> : (
+      <div className="bg-white rounded-3xl border border-[#E5ECE7] shadow-[0_2px_12px_-4px_rgba(6,78,59,0.05)] overflow-hidden">
+        {loading ? (
+          <LoadingSpinner />
+        ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="text-xs font-semibold text-gray-500 uppercase tracking-wider border-b border-gray-100 bg-gray-50">
-                  <th className="text-left px-5 py-3">User</th>
-                  <th className="text-left px-5 py-3 hidden md:table-cell">Email</th>
-                  <th className="text-left px-5 py-3 hidden sm:table-cell">No. HP</th>
-                  <th className="text-left px-5 py-3">Role</th>
-                  <th className="text-left px-5 py-3 hidden lg:table-cell">Status</th>
-                  <th className="text-right px-5 py-3">Aksi</th>
+                <tr className="text-[11px] font-bold text-[#607569] uppercase tracking-wider border-b border-[#EFF4F0] bg-[#FAFBF9]">
+                  <th className="text-left px-5 py-3.5">User</th>
+                  <th className="text-left px-5 py-3.5 hidden md:table-cell">Email</th>
+                  <th className="text-left px-5 py-3.5 hidden sm:table-cell">No. HP</th>
+                  <th className="text-left px-5 py-3.5">Role</th>
+                  <th className="text-left px-5 py-3.5 hidden lg:table-cell">Status</th>
+                  <th className="text-right px-5 py-3.5">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
-                {users.map(u => (
-                  <tr key={u.user_id} className="hover:bg-gray-50 transition-colors">
+              <tbody className="divide-y divide-[#EFF4F0]">
+                {users.map((u) => (
+                  <tr key={u.user_id} className="hover:bg-[#F8FAF8] transition-colors">
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center text-lg flex-shrink-0">
-                          {u.avatar_url ? <img src={u.avatar_url} alt={u.name} className="w-full h-full rounded-full object-cover" /> : "👤"}
+                        <div className="w-10 h-10 rounded-2xl bg-[#EAF4EE] flex items-center justify-center text-sm font-bold text-emerald-800 flex-shrink-0 overflow-hidden">
+                          {u.avatar_url ? (
+                            <img
+                              src={u.avatar_url}
+                              alt={u.name}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            u.name?.charAt(0).toUpperCase() || "U"
+                          )}
                         </div>
-                        <p className="text-sm font-semibold text-gray-800">{u.name}</p>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-[#18221D] truncate">{u.name}</p>
+                          <p className="text-xs text-[#607569] md:hidden truncate">{u.email}</p>
+                        </div>
                       </div>
                     </td>
-                    <td className="px-5 py-4 hidden md:table-cell text-sm text-gray-500">{u.email}</td>
-                    <td className="px-5 py-4 hidden sm:table-cell text-sm text-gray-500">{u.phone || "-"}</td>
+                    <td className="px-5 py-4 hidden md:table-cell text-sm text-[#4B6155]">
+                      {u.email}
+                    </td>
+                    <td className="px-5 py-4 hidden sm:table-cell text-sm text-[#4B6155]">
+                      {u.phone || "-"}
+                    </td>
                     <td className="px-5 py-4">
-                      <select value={u.role} onChange={e => handleRoleChange(u.user_id, e.target.value)}
-                        className="text-xs font-bold px-2 py-1 rounded-lg border border-gray-200 bg-white focus:outline-none focus:border-emerald-400">
+                      <select
+                        value={u.role}
+                        onChange={(e) => handleRoleChange(u.user_id, e.target.value)}
+                        className="text-xs font-bold px-3 py-1.5 rounded-xl border border-[#DCE6DF] bg-[#FAFBF9] text-[#18221D] focus:outline-none focus:border-emerald-500"
+                      >
                         <option value="buyer">buyer</option>
                         <option value="seller">seller</option>
                         <option value="admin">admin</option>
                       </select>
                     </td>
                     <td className="px-5 py-4 hidden lg:table-cell">
-                      <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${u.is_active ? "bg-emerald-100 text-emerald-600" : "bg-red-100 text-red-500"}`}>
+                      <span
+                        className={`text-xs font-bold px-2.5 py-1 rounded-full ${
+                          u.is_active
+                            ? "bg-[#EAF4EE] text-emerald-800"
+                            : "bg-rose-50 text-rose-600"
+                        }`}
+                      >
                         {u.is_active ? "Aktif" : "Nonaktif"}
                       </span>
                     </td>
                     <td className="px-5 py-4">
                       <div className="flex items-center justify-end">
-                        <button onClick={() => handleDelete(u.user_id)} className="p-2 text-red-400 hover:bg-red-50 rounded-lg transition-colors"><FiTrash2 /></button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(u.user_id)}
+                          title="Nonaktifkan User"
+                          className="p-2 text-rose-500 hover:bg-rose-50 rounded-xl transition-colors"
+                        >
+                          <FiTrash2 />
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -125,7 +185,10 @@ export default function AdminUsersPage() {
               </tbody>
             </table>
             {users.length === 0 && (
-              <div className="text-center py-12 text-gray-400"><p className="text-3xl mb-2">👤</p><p className="text-sm">Tidak ada user.</p></div>
+              <div className="text-center py-12 text-[#7B8B82]">
+                <p className="text-3xl mb-2">👤</p>
+                <p className="text-sm font-medium">Tidak ada user ditemukan.</p>
+              </div>
             )}
           </div>
         )}

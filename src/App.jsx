@@ -49,8 +49,16 @@ export default function App() {
           position="top-right"
           toastOptions={{
             duration: 3000,
-            style: { borderRadius: "12px", fontFamily: "Inter, sans-serif", fontSize: "14px" },
-            success: { iconTheme: { primary: "#10b981", secondary: "#fff" } },
+            style: {
+              borderRadius: "14px",
+              fontFamily: "Inter, sans-serif",
+              fontSize: "14px",
+              background: "#FFFFFF",
+              color: "#18221D",
+              border: "1px solid #E5ECE7",
+              boxShadow: "0 10px 30px -10px rgba(6, 78, 59, 0.16)",
+            },
+            success: { iconTheme: { primary: "#059669", secondary: "#fff" } },
           }}
         />
         <Routes>
@@ -101,12 +109,13 @@ export default function App() {
 
           {/* 404 */}
           <Route path="*" element={
-            <div className="min-h-screen flex items-center justify-center bg-gray-50">
-              <div className="text-center">
-                <p className="text-8xl mb-4">🐾</p>
-                <h1 className="text-4xl font-bold text-gray-800 mb-2">404</h1>
-                <p className="text-gray-500 mb-6">Halaman tidak ditemukan</p>
-                <a href="/" className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-8 py-3 rounded-full transition-colors inline-block">
+            <div className="min-h-screen flex items-center justify-center bg-[#F8FAF8] px-4">
+              <div className="text-center max-w-md bg-white rounded-3xl border border-[#E5ECE7] p-10 shadow-[0_12px_36px_-12px_rgba(6,78,59,0.12)]">
+                <div className="w-20 h-20 rounded-2xl bg-[#EFF5F1] flex items-center justify-center text-5xl mx-auto mb-5">🐾</div>
+                <p className="text-xs font-bold tracking-widest uppercase text-emerald-700 mb-2">Halaman Tidak Ditemukan</p>
+                <h1 className="font-display text-5xl font-extrabold text-[#18221D] mb-3">404</h1>
+                <p className="text-[#607569] text-sm mb-7 leading-relaxed">Sepertinya halaman yang kamu cari sudah berpindah atau tidak tersedia.</p>
+                <a href="/" className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-7 py-3 rounded-full transition-colors inline-flex items-center gap-2 text-sm shadow-sm">
                   Kembali ke Beranda
                 </a>
               </div>
