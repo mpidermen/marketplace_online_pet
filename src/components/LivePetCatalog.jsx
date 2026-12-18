@@ -1,172 +1,372 @@
-import React, { useEffect, useState } from 'react';
-import { fetchPetCatalog } from '../services/petApi';
+
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { fetchPetCatalog } from "../services/petApi";
+import {
+  PetCard,
+  EmptyState,
+  LoadingSpinner,
+  formatRupiah,
+} from "./common/UIComponents";
+import { FiSearch, FiSliders, FiX } from "react-icons/fi";
 
 const CATEGORIES = [
-  { id: '', label: 'Semua' },
-  { id: 'kucing', label: 'Kucing' },
-  { id: 'anjing', label: 'Anjing' },
-  { id: 'burung', label: 'Burung' },
-  { id: 'ikan', label: 'Ikan' },
-  { id: 'hamster', label: 'Hamster' },
-  { id: 'kelinci', label: 'Kelinci' },
+  { id: "", label: "Semua Hewan", icon: "🐾" },
+  { id: "kucing", label: "Kucing", icon: "🐱" },
+  { id: "anjing", label: "Anjing", icon: "🐶" },
+  { id: "burung", label: "Burung", icon: "🐦" },
+  { id: "ikan", label: "Ikan", icon: "🐠" },
+  { id: "hamster", label: "Hamster", icon: "🐹" },
+  { id: "kelinci", label: "Kelinci", icon: "🐰" },
 ];
 
 export default function LivePetCatalog() {
-  const [selectedCategory, setSelectedCategory] = useState('');
-  const [keyword, setKeyword] = useState('');
-  const [catalog, setCatalog] = useState({
-    status: 'idle',
-    data: [],
-    meta: null,
-    message: '',
-  });
+  const [pets, setPets] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [total, setTotal] = useState(0);
+
+  const [search, setSearch] = useState("");
+  const [submittedSearch, setSubmittedSearch] = useState("");
+
+  const [category, setCategory] = useState("");
+  const [sortBy, setSortBy] = useState("newest");
+  const [maxPrice, setMaxPrice] = useState(1000000);
+  const [showFilter, setShowFilter] = useState(false);
 
   useEffect(() => {
-    fetchPetCatalog({ category: selectedCategory, keyword }, setCatalog);
-  }, [selectedCategory]);
+    let active = true;
+
+    const loadPets = async () => {
+      setLoading(true);
+      setError("");
+
+      await fetchPetCatalog(
+        {
+          category,
+          keyword: submittedSearch,
+          sortBy,
+          maxPrice,
+        },
+        (result) => {
+          if (!active) return;
+
+          setPets(result.data || []);
+          setTotal(result.meta?.total || 0);
+
+          if (result.status === "error") {
+            setError(result.message);
+          }
+        }
+      );
+
+      if (active) setLoading(false);
+    };
+
+    loadPets();
+
+    return () => {
+      active = false;
+    };
+  }, [category, submittedSearch, sortBy, maxPrice]);
 
   const handleSearch = (e) => {
     e.preventDefault();
-    fetchPetCatalog({ category: selectedCategory, keyword }, setCatalog);
+    setSubmittedSearch(search.trim());
   };
 
-  const formatRupiah = (angka) =>
-    new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      maximumFractionDigits: 0,
-    }).format(angka);
+  const resetFilters = () => {
+    setSearch("");
+    setSubmittedSearch("");
+    setCategory("");
+    setSortBy("newest");
+    setMaxPrice(1000000);
+  };
+
+  const hasActiveFilter =
+    Boolean(submittedSearch) ||
+    category !== "" ||
+    maxPrice < 1000000 ||
+    sortBy !== "newest";
+
+  const activeCategoryName =
+    CATEGORIES.find((item) => item.id === category)?.label;
 
   return (
-    <section style={{ maxWidth: '1120px', margin: '40px auto', padding: '0 20px', fontFamily: 'sans-serif' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', marginBottom: '24px' }}>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+      {/* HEADER */}
+      <div className="bg-[#EEF5F0] border border-[#DCE8E0] rounded-3xl p-6 sm:p-8 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span style={{ background: '#dcfce7', color: '#15803d', padding: '4px 12px', borderRadius: '999px', fontSize: '13px', fontWeight: 600 }}>
-            Live Katalog API (PHP OOP)
-          </span>
-          <h2 style={{ fontSize: '28px', fontWeight: 700, color: '#111827', margin: '8px 0 4px' }}>
-            Katalog Hewan Peliharaan Terverifikasi
-          </h2>
-          <p style={{ color: '#4b5563', margin: 0 }}>
-            Data diambil secara asynchronous menggunakan Fetch API dari backend PHP OOP.
+          <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">
+            Temukan Sahabat Baru
+          </p>
+
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#11221B]">
+            Katalog Hewan Peliharaan
+          </h1>
+
+          <p className="text-[#4B6155] text-sm mt-1">
+            Temukan hewan peliharaan favorit dan sahabat terbaik Anda.
           </p>
         </div>
 
-        {/* Form Pencarian */}
-        <form onSubmit={handleSearch} style={{ display: 'flex', gap: '8px' }}>
-          <input
-            type="text"
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder="Cari ras (misal: Persia, Poodle)..."
-            style={{
-              padding: '10px 16px',
-              borderRadius: '999px',
-              border: '1px solid #d1d5db',
-              minWidth: '240px',
-              outline: 'none',
-            }}
-          />
+        <div className="bg-white/90 border border-[#DCE6DF] rounded-2xl px-4 py-3 text-left sm:text-right flex-shrink-0">
+          <p className="text-xs text-[#607569] font-medium">
+            Total Tersedia
+          </p>
+          <p className="font-display text-xl font-extrabold text-emerald-700 tabular-nums">
+            {total} Hewan
+          </p>
+        </div>
+      </div>
+
+      {/* SEARCH & SORT */}
+      <div className="flex flex-col sm:flex-row gap-3 mb-5">
+        <form
+          onSubmit={handleSearch}
+          className="flex-1 relative flex gap-2"
+        >
+          <div className="relative flex-1">
+            <FiSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-[#7B8B82]" />
+
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari nama hewan, ras, atau jenis..."
+              className="w-full pl-11 pr-4 py-3 rounded-2xl bg-white border border-[#DCE6DF] focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 focus:outline-none text-sm transition-all"
+            />
+          </div>
+
           <button
             type="submit"
-            style={{
-              background: '#15803d',
-              color: '#ffffff',
-              border: 'none',
-              padding: '10px 20px',
-              borderRadius: '999px',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-5 py-3 rounded-2xl text-sm transition-colors flex-shrink-0"
           >
             Cari
           </button>
         </form>
+
+        <div className="flex gap-2.5">
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            aria-label="Urutkan hewan"
+            className="flex-1 sm:flex-none px-4 py-3 rounded-2xl border border-[#DCE6DF] focus:border-emerald-500 focus:outline-none text-sm font-medium bg-white text-[#314139]"
+          >
+            <option value="newest">Terbaru</option>
+            <option value="price_asc">Termurah</option>
+            <option value="price_desc">Termahal</option>
+          </select>
+
+          <button
+            type="button"
+            onClick={() => setShowFilter(!showFilter)}
+            className={`lg:hidden flex items-center gap-2 px-4 py-3 rounded-2xl border text-sm font-semibold transition-colors ${
+              showFilter
+                ? "bg-emerald-600 text-white border-emerald-600"
+                : "bg-white border-[#DCE6DF] text-[#314139]"
+            }`}
+          >
+            <FiSliders /> Filter
+          </button>
+        </div>
       </div>
 
-      {/* Filter Kategori */}
-      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '28px' }}>
-        {CATEGORIES.map((cat) => {
-          const active = selectedCategory === cat.id;
-          return (
+      {/* ACTIVE FILTERS */}
+      {hasActiveFilter && (
+        <div className="flex flex-wrap items-center gap-2 mb-5">
+          <span className="text-xs font-semibold text-[#607569]">
+            Filter aktif:
+          </span>
+
+          {category && (
             <button
-              key={cat.id || 'all'}
-              onClick={() => setSelectedCategory(cat.id)}
-              style={{
-                padding: '8px 18px',
-                borderRadius: '999px',
-                border: active ? '1px solid #15803d' : '1px solid #e5e7eb',
-                background: active ? '#15803d' : '#ffffff',
-                color: active ? '#ffffff' : '#374151',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
+              type="button"
+              onClick={() => setCategory("")}
+              className="inline-flex items-center gap-1.5 bg-[#EAF4EE] text-emerald-800 text-xs font-semibold px-3 py-1.5 rounded-full"
             >
-              {cat.label}
+              {activeCategoryName} <FiX />
             </button>
-          );
-        })}
-      </div>
+          )}
 
-      {/* State: Loading */}
-      {catalog.status === 'loading' && (
-        <div style={{ textAlign: 'center', padding: '48px', background: '#f9fafb', borderRadius: '16px', color: '#15803d', fontWeight: 600 }}>
-          ⏳ {catalog.message}
-        </div>
-      )}
-
-      {/* State: Error */}
-      {catalog.status === 'error' && (
-        <div style={{ textAlign: 'center', padding: '32px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '16px', color: '#b91c1c' }}>
-          <strong>Terjadi Kesalahan:</strong> {catalog.message}
-        </div>
-      )}
-
-      {/* State: Empty */}
-      {catalog.status === 'empty' && (
-        <div style={{ textAlign: 'center', padding: '48px', background: '#f9fafb', borderRadius: '16px', color: '#6b7280' }}>
-          🐾 {catalog.message}
-        </div>
-      )}
-
-      {/* State: Success (Grid Kartu Hewan) */}
-      {catalog.status === 'success' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '20px' }}>
-          {catalog.data.map((pet) => (
-            <div
-              key={pet.id}
-              style={{
-                background: '#ffffff',
-                border: '1px solid #e5e7eb',
-                borderRadius: '16px',
-                padding: '18px',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.04)',
-              }}
+          {maxPrice < 1000000 && (
+            <button
+              type="button"
+              onClick={() => setMaxPrice(1000000)}
+              className="inline-flex items-center gap-1.5 bg-[#EAF4EE] text-emerald-800 text-xs font-semibold px-3 py-1.5 rounded-full"
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                <span style={{ background: '#ecfdf5', color: '#047857', fontSize: '12px', fontWeight: 700, padding: '4px 10px', borderRadius: '8px' }}>
-                  {pet.category} • {pet.breed}
-                </span>
-                {pet.seller_verified && (
-                  <span style={{ fontSize: '12px', color: '#15803d', fontWeight: 600 }}>✔ Verified</span>
-                )}
-              </div>
+              Maks: {formatRupiah(maxPrice)} <FiX />
+            </button>
+          )}
 
-              <h3 style={{ fontSize: '17px', fontWeight: 700, color: '#111827', margin: '0 0 8px' }}>
-                {pet.name}
+          {submittedSearch && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setSubmittedSearch("");
+              }}
+              className="inline-flex items-center gap-1.5 bg-[#EAF4EE] text-emerald-800 text-xs font-semibold px-3 py-1.5 rounded-full"
+            >
+              Kata kunci: {submittedSearch} <FiX />
+            </button>
+          )}
+
+          {sortBy !== "newest" && (
+            <button
+              type="button"
+              onClick={() => setSortBy("newest")}
+              className="inline-flex items-center gap-1.5 bg-[#EAF4EE] text-emerald-800 text-xs font-semibold px-3 py-1.5 rounded-full"
+            >
+              {sortBy === "price_asc" ? "Termurah" : "Termahal"} <FiX />
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="text-xs font-semibold text-rose-600 hover:underline ml-1"
+          >
+            Reset semua
+          </button>
+        </div>
+      )}
+
+      {/* MAIN CONTENT */}
+      <div className="flex flex-col lg:flex-row gap-6">
+
+        {/* SIDEBAR */}
+        <aside
+          className={`${
+            showFilter ? "block" : "hidden"
+          } lg:block w-full lg:w-64 flex-shrink-0`}
+        >
+          <div className="bg-white rounded-3xl border border-[#E5ECE7] p-5 shadow-[0_2px_12px_-4px_rgba(6,78,59,0.05)] lg:sticky lg:top-24 space-y-6">
+
+            <div className="flex items-center justify-between pb-3 border-b border-[#EFF4F0]">
+              <h3 className="font-display font-bold text-[#18221D] flex items-center gap-2 text-sm">
+                <FiSliders className="text-emerald-600" />
+                Filter Hewan
               </h3>
 
-              <p style={{ fontSize: '13px', color: '#6b7280', margin: '0 0 14px' }}>
-                Usia: {pet.age_months} bulan
+              {hasActiveFilter && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="text-xs font-semibold text-rose-600 hover:text-rose-700 flex items-center gap-1"
+                >
+                  <FiX /> Reset
+                </button>
+              )}
+            </div>
+
+            {/* CATEGORY */}
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#607569] mb-2.5">
+                Jenis Hewan
               </p>
 
-              <div style={{ fontSize: '18px', fontWeight: 800, color: '#15803d' }}>
-                {formatRupiah(pet.price)}
+              <div className="space-y-1">
+                {CATEGORIES.map((cat) => (
+                  <button
+                    key={cat.id || "all"}
+                    type="button"
+                    onClick={() => setCategory(cat.id)}
+                    className={`w-full text-left px-3.5 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-2 ${
+                      category === cat.id
+                        ? "bg-emerald-600 text-white shadow-xs"
+                        : "text-[#3F5248] hover:bg-[#F4F8F5]"
+                    }`}
+                  >
+                    <span>{cat.icon}</span>
+                    <span>{cat.label}</span>
+                  </button>
+                ))}
               </div>
             </div>
-          ))}
+
+            {/* PRICE FILTER */}
+            <div className="pt-5 border-t border-[#EFF4F0]">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#607569]">
+                  Harga Maksimal
+                </p>
+
+                <span className="text-xs font-bold text-emerald-700 tabular-nums">
+                  {maxPrice >= 1000000
+                    ? "Semua"
+                    : formatRupiah(maxPrice)}
+                </span>
+              </div>
+
+              <input
+                type="range"
+                min="10000"
+                max="1000000"
+                step="10000"
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(Number(e.target.value))}
+                className="w-full accent-emerald-600 cursor-pointer"
+              />
+
+              <div className="flex justify-between text-[11px] text-[#7B8B82] mt-1 tabular-nums">
+                <span>Rp 10rb</span>
+                <span>Rp 1jt+</span>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        {/* PET CATALOG */}
+        <div className="flex-1 min-w-0">
+          {loading ? (
+            <LoadingSpinner />
+          ) : error ? (
+            <EmptyState
+              icon="⚠️"
+              title="Gagal memuat katalog"
+              desc={error}
+              action={
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSubmittedSearch(search.trim());
+                    setCategory((value) => value);
+                  }}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-full text-sm font-semibold"
+                >
+                  Coba lagi
+                </button>
+              }
+            />
+          ) : pets.length === 0 ? (
+            <EmptyState
+              icon="🔍"
+              title="Hewan tidak ditemukan"
+              desc="Coba ubah kategori, rentang harga, atau kata kunci pencarian Anda."
+              action={
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-full text-sm font-semibold transition-colors"
+                >
+                  Reset Filter
+                </button>
+              }
+            />
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-5">
+              {pets.map((pet) => (
+                <PetCard
+                  key={pet.pet_id}
+                  pet={pet}
+                />
+              ))}
+            </div>
+          )}
         </div>
-      )}
-    </section>
+      </div>
+    </div>
   );
 }
