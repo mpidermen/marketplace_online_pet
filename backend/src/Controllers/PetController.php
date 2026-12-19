@@ -18,7 +18,7 @@ class PetController
 
         try {
             $category = $queryParams['category'] ?? null;
-            $keyword  = $queryParams['q'] ?? null;
+            $keyword = $queryParams['keyword'] ?? null;
             $items    = $this->service->getCatalog($category, $keyword);
 
             http_response_code(200);

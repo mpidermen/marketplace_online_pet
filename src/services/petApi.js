@@ -1,8 +1,10 @@
 
-import { supabase } from "./supabase";
+const PET_API_URL =
+  import.meta.env.VITE_PET_API_URL ||
+  "http://localhost:8000/api/pets.php";
 
 /**
- * Mengambil katalog hewan langsung dari Supabase.
+ * Mengambil katalog hewan melalui REST API PHP.
  */
 export async function fetchPetCatalog(
   {
@@ -21,51 +23,50 @@ export async function fetchPetCatalog(
   });
 
   try {
-    let query = supabase
-      .from("pets_view")
-      .select("*", { count: "exact" });
+    const params = new URLSearchParams();
 
-    // Filter jenis hewan
-    if (category && category !== "semua") {
-      query = query.ilike("species", category);
+    if (category && category.toLowerCase() !== "semua") {
+      params.set("category", category.toLowerCase());
     }
 
-    // Filter pencarian
-    const search = keyword.trim().replace(/[%(),]/g, " ");
-
-    if (search) {
-      query = query.or(
-        `pet_name.ilike.%${search}%,breed.ilike.%${search}%,description.ilike.%${search}%`
-      );
+    if (keyword.trim()) {
+      params.set("keyword", keyword.trim());
     }
+
+    const response = await fetch(
+      `${PET_API_URL}?${params.toString()}`
+    );
+
+    if (!response.ok) {
+      throw new Error(`HTTP Error: ${response.status}`);
+    }
+
+    const result = await response.json();
+
+    if (result.status !== "success") {
+      throw new Error(result.message || "Gagal mengambil katalog.");
+    }
+
+    let items = result.data || [];
 
     // Filter harga maksimal
-    if (maxPrice < 1000000) {
-      query = query.lte("price", maxPrice);
-    }
+    items = items.filter(
+      (pet) => Number(pet.price) <= Number(maxPrice)
+    );
 
-    // Pengurutan
+    // Pengurutan harga
     if (sortBy === "price_asc") {
-      query = query.order("price", { ascending: true });
+      items.sort((a, b) => a.price - b.price);
     } else if (sortBy === "price_desc") {
-      query = query.order("price", { ascending: false });
-    } else {
-      query = query.order("created_at", { ascending: false });
+      items.sort((a, b) => b.price - a.price);
     }
-
-    const { data, error, count } = await query;
-
-    if (error) throw error;
-
-    const items = data || [];
 
     if (items.length === 0) {
       onStateChange?.({
         status: "empty",
         data: [],
-        meta: { total: count || 0 },
-        message:
-          "Hewan atau ras yang kamu cari belum tersedia di katalog.",
+        meta: { total: 0 },
+        message: "Hewan yang kamu cari belum tersedia.",
       });
 
       return [];
@@ -74,7 +75,7 @@ export async function fetchPetCatalog(
     onStateChange?.({
       status: "success",
       data: items,
-      meta: { total: count || items.length },
+      meta: { total: items.length },
       message: "",
     });
 
@@ -86,8 +87,7 @@ export async function fetchPetCatalog(
       status: "error",
       data: [],
       meta: null,
-      message:
-        error.message || "Gagal terhubung ke Supabase.",
+      message: error.message || "Gagal mengambil data API.",
     });
 
     return [];
@@ -95,16 +95,23 @@ export async function fetchPetCatalog(
 }
 
 /**
- * Mengambil detail satu hewan berdasarkan ID.
+ * Mengambil detail hewan berdasarkan ID.
+ * Sementara menggunakan data dari endpoint katalog.
  */
 export async function fetchPetById(id) {
-  const { data, error } = await supabase
-    .from("pets_view")
-    .select("*")
-    .eq("pet_id", id)
-    .maybeSingle();
+  const response = await fetch(PET_API_URL);
 
-  if (error) throw error;
+  if (!response.ok) {
+    throw new Error(`HTTP Error: ${response.status}`);
+  }
 
-  return data || null;
+  const result = await response.json();
+
+  if (result.status !== "success") {
+    throw new Error(result.message || "Gagal mengambil data hewan.");
+  }
+
+  return (
+    result.data.find((pet) => Number(pet.id) === Number(id)) || null
+  );
 }

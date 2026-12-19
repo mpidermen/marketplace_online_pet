@@ -341,19 +341,93 @@ export const settingsService = {
 
 // ==================== ORDERS ====================
 // Menempelkan daftar item ke setiap pesanan (bentuk sama seperti API lama: order.items)
+
 async function attachItems(orders) {
   if (!orders.length) return orders;
+
   const res = await supabase
     .from("order_items")
     .select("*")
     .in("order_id", orders.map((o) => o.order_id));
+
   const { data } = check(res);
-  const byOrder = {};
-  for (const it of data) {
-    (byOrder[it.order_id] ||= []).push({ ...it, name: it.item_name });
+
+  // Ambil ID hewan dan produk dari item pesanan
+  const petIds = [
+    ...new Set(
+      data
+        .filter((item) => item.item_type === "pet" && item.pet_id)
+        .map((item) => item.pet_id)
+    ),
+  ];
+
+  const productIds = [
+    ...new Set(
+      data
+        .filter((item) => item.item_type === "product" && item.product_id)
+        .map((item) => item.product_id)
+    ),
+  ];
+
+  // Ambil foto hewan dari katalog
+  let petImages = {};
+
+  if (petIds.length > 0) {
+    const { data: pets, error } = await supabase
+      .from("pets_view")
+      .select("pet_id, image_url")
+      .in("pet_id", petIds);
+
+    if (error) fail(error);
+
+    petImages = Object.fromEntries(
+      (pets || []).map((pet) => [pet.pet_id, pet.image_url])
+    );
   }
-  return orders.map((o) => ({ ...o, items: byOrder[o.order_id] || [] }));
+
+  // Ambil foto produk dari katalog
+  let productImages = {};
+
+  if (productIds.length > 0) {
+    const { data: products, error } = await supabase
+      .from("products_view")
+      .select("product_id, image_url")
+      .in("product_id", productIds);
+
+    if (error) fail(error);
+
+    productImages = Object.fromEntries(
+      (products || []).map((product) => [
+        product.product_id,
+        product.image_url,
+      ])
+    );
+  }
+
+  // Gabungkan nama dan foto ke setiap item pesanan
+  const byOrder = {};
+
+  for (const item of data) {
+    const imageUrl =
+      item.item_type === "pet"
+        ? petImages[item.pet_id]
+        : productImages[item.product_id];
+
+    const completedItem = {
+      ...item,
+      name: item.item_name,
+      image_url: item.image_url || imageUrl || null,
+    };
+
+    (byOrder[item.order_id] ||= []).push(completedItem);
+  }
+
+  return orders.map((order) => ({
+    ...order,
+    items: byOrder[order.order_id] || [],
+  }));
 }
+
 
 async function listOrders(params = {}, { buyerId } = {}) {
   let q = supabase.from("orders_view").select("*", { count: "exact" });

@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { fetchPetCatalog } from "../services/petApi";
 import {
   PetCard,
@@ -21,19 +21,33 @@ const CATEGORIES = [
 ];
 
 export default function LivePetCatalog() {
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Membaca keyword dari URL navbar
+  const initialSearch = searchParams.get("search") || "";
+
   const [pets, setPets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [total, setTotal] = useState(0);
 
-  const [search, setSearch] = useState("");
-  const [submittedSearch, setSubmittedSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
+  const [submittedSearch, setSubmittedSearch] = useState(initialSearch);
 
   const [category, setCategory] = useState("");
   const [sortBy, setSortBy] = useState("newest");
   const [maxPrice, setMaxPrice] = useState(1000000);
   const [showFilter, setShowFilter] = useState(false);
 
+  // Sinkronisasi pencarian ketika URL berubah
+  useEffect(() => {
+    const urlSearch = searchParams.get("search") || "";
+
+    setSearch(urlSearch);
+    setSubmittedSearch(urlSearch);
+  }, [searchParams]);
+
+  // Mengambil data katalog dari API PHP
   useEffect(() => {
     let active = true;
 
@@ -60,7 +74,9 @@ export default function LivePetCatalog() {
         }
       );
 
-      if (active) setLoading(false);
+      if (active) {
+        setLoading(false);
+      }
     };
 
     loadPets();
@@ -70,17 +86,48 @@ export default function LivePetCatalog() {
     };
   }, [category, submittedSearch, sortBy, maxPrice]);
 
+  // Menjalankan pencarian dari kolom katalog
   const handleSearch = (e) => {
     e.preventDefault();
-    setSubmittedSearch(search.trim());
+
+    const keyword = search.trim();
+
+    setSubmittedSearch(keyword);
+
+    const nextParams = new URLSearchParams(searchParams);
+
+    if (keyword) {
+      nextParams.set("search", keyword);
+    } else {
+      nextParams.delete("search");
+    }
+
+    setSearchParams(nextParams);
   };
 
+  // Menghapus keyword pencarian
+  const clearSearch = () => {
+    setSearch("");
+    setSubmittedSearch("");
+
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("search");
+
+    setSearchParams(nextParams);
+  };
+
+  // Menghapus seluruh filter
   const resetFilters = () => {
     setSearch("");
     setSubmittedSearch("");
     setCategory("");
     setSortBy("newest");
     setMaxPrice(1000000);
+
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("search");
+
+    setSearchParams(nextParams);
   };
 
   const hasActiveFilter =
@@ -115,6 +162,7 @@ export default function LivePetCatalog() {
           <p className="text-xs text-[#607569] font-medium">
             Total Tersedia
           </p>
+
           <p className="font-display text-xl font-extrabold text-emerald-700 tabular-nums">
             {total} Hewan
           </p>
@@ -203,10 +251,7 @@ export default function LivePetCatalog() {
           {submittedSearch && (
             <button
               type="button"
-              onClick={() => {
-                setSearch("");
-                setSubmittedSearch("");
-              }}
+              onClick={clearSearch}
               className="inline-flex items-center gap-1.5 bg-[#EAF4EE] text-emerald-800 text-xs font-semibold px-3 py-1.5 rounded-full"
             >
               Kata kunci: {submittedSearch} <FiX />
@@ -332,7 +377,6 @@ export default function LivePetCatalog() {
                   type="button"
                   onClick={() => {
                     setSubmittedSearch(search.trim());
-                    setCategory((value) => value);
                   }}
                   className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-full text-sm font-semibold"
                 >
@@ -359,7 +403,7 @@ export default function LivePetCatalog() {
             <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-5">
               {pets.map((pet) => (
                 <PetCard
-                  key={pet.pet_id}
+                  key={pet.id}
                   pet={pet}
                 />
               ))}

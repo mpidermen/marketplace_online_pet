@@ -9,43 +9,58 @@ export const FALLBACK_IMG =
   "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'><rect width='400' height='400' fill='%23eef4f0'/><text x='50%25' y='48%25' dominant-baseline='middle' text-anchor='middle' font-size='56'>🐾</text><text x='50%25' y='64%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='16' fill='%235a7465'>Foto tidak tersedia</text></svg>";
 
 // ==================== PET CARD ====================
+
 export function PetCard({ pet }) {
   const { addToCart, buyNow, user } = useAuth();
   const navigate = useNavigate();
 
+  // Menyesuaikan data API PHP dan data Supabase lama
+  const petId = pet.id ?? pet.pet_id;
+  const petName = pet.name ?? pet.pet_name;
+  const species = pet.category ?? pet.species;
+  const ageMonth = pet.age_months ?? pet.age_month;
+  const imageUrl = pet.image_url;
+  const stock = pet.stock;
+
   const handleAddToCart = (e) => {
     e.preventDefault();
     e.stopPropagation();
+
     if (!user) {
       toast.error("Login dulu untuk beli!");
       return;
     }
+
     addToCart({
       type: "pet",
-      id: pet.pet_id,
-      name: pet.pet_name,
+      id: petId,
+      name: petName,
       price: pet.price,
-      image: pet.image_url,
-      stock: pet.stock,
+      image: imageUrl,
+      stock,
     });
-    toast.success(`${pet.pet_name} ditambahkan ke keranjang!`);
+
+    toast.success(`${petName} ditambahkan ke keranjang!`);
   };
 
   const handleBuyNow = (e) => {
     e.preventDefault();
     e.stopPropagation();
+
     if (!user) {
       toast.error("Login dulu untuk beli!");
       return;
     }
+
     buyNow({
       type: "pet",
-      id: pet.pet_id,
-      name: pet.pet_name,
+      id: petId,
+      name: petName,
       price: pet.price,
-      image: pet.image_url,
-      stock: pet.stock,
+      image: imageUrl,
+      stock,
     });
+
     navigate("/checkout");
   };
 
@@ -54,30 +69,33 @@ export function PetCard({ pet }) {
 
   return (
     <Link
-      to={`/hewan/${pet.pet_id}`}
+      to={`/hewan/${petId}`}
       className="group bg-white rounded-2xl overflow-hidden border border-[#E5ECE7] shadow-[0_2px_12px_-4px_rgba(6,78,59,0.06)] hover:shadow-[0_14px_30px_-10px_rgba(6,78,59,0.14)] hover:border-emerald-200 transition-all duration-300 hover:-translate-y-1 flex flex-col"
     >
       <div className="relative overflow-hidden aspect-[4/3] bg-[#EFF4F0]">
         <img
-          src={pet.image_url || FALLBACK_IMG}
-          alt={pet.pet_name}
+          src={imageUrl || FALLBACK_IMG}
+          alt={petName || "Hewan peliharaan"}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
           onError={(e) => {
             e.currentTarget.onerror = null;
             e.currentTarget.src = FALLBACK_IMG;
           }}
         />
+
         <div className="absolute inset-x-0 top-0 p-2.5 flex items-center justify-between gap-2">
           <span className="inline-flex items-center bg-white/92 backdrop-blur-md text-emerald-800 text-[11px] px-2.5 py-1 rounded-full font-semibold shadow-sm border border-emerald-950/5">
-            {pet.species}
+            {species}
           </span>
+
           {pet.gender && (
             <span className="inline-flex items-center bg-emerald-950/65 backdrop-blur-md text-white text-[11px] px-2.5 py-1 rounded-full font-medium">
               {pet.gender}
             </span>
           )}
         </div>
-        {pet.stock === 0 && (
+
+        {stock === 0 && (
           <div className="absolute inset-0 bg-emerald-950/55 backdrop-blur-[2px] flex items-center justify-center">
             <span className="bg-white text-red-600 text-xs font-bold px-3.5 py-1.5 rounded-full shadow-md tracking-wide uppercase">
               Stok Habis
@@ -89,27 +107,33 @@ export function PetCard({ pet }) {
       <div className="p-3.5 sm:p-4 flex flex-col flex-1">
         <div className="flex items-center justify-between gap-2 mb-1">
           <p className="text-xs font-medium text-[#607569] truncate">
-            {pet.breed || pet.species}
+            {pet.breed || species}
           </p>
+
           <span className="text-[11px] font-medium text-[#607569] bg-[#F2F6F3] px-2 py-0.5 rounded-md flex-shrink-0">
-            {pet.age_month} bln
+            {ageMonth ?? "-"} bln
           </span>
         </div>
 
         <h3 className="font-display font-bold text-[#18221D] text-sm sm:text-[15px] leading-snug line-clamp-2 group-hover:text-emerald-700 transition-colors flex-1">
-          {pet.pet_name}
+          {petName}
         </h3>
 
         <div className="flex items-center justify-between gap-2 mt-2.5">
           <div className="flex items-center gap-1">
             <FiStar className="text-amber-400 fill-amber-400 text-xs flex-shrink-0" />
+
             <span className="text-xs font-semibold text-[#314139] tabular-nums">
               {ratingVal > 0 ? ratingVal : "Baru"}
             </span>
+
             {soldVal > 0 && (
-              <span className="text-xs text-[#7B8B82] tabular-nums">({soldVal})</span>
+              <span className="text-xs text-[#7B8B82] tabular-nums">
+                ({soldVal})
+              </span>
             )}
           </div>
+
           {pet.seller_name && (
             <span className="text-[11px] text-[#7B8B82] truncate max-w-[100px]">
               {pet.seller_name}
@@ -121,20 +145,22 @@ export function PetCard({ pet }) {
           <p className="font-display font-extrabold text-emerald-700 text-sm sm:text-base tabular-nums truncate">
             {formatRupiah(pet.price)}
           </p>
+
           <div className="flex items-center gap-1.5 flex-shrink-0">
             <button
               type="button"
               onClick={handleBuyNow}
-              disabled={pet.stock === 0}
+              disabled={stock === 0}
               title="Beli Sekarang"
               className="p-2 bg-amber-50 hover:bg-amber-500 text-amber-600 hover:text-white rounded-xl border border-amber-200/70 hover:border-amber-500 transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <FiZap className="text-sm" />
             </button>
+
             <button
               type="button"
               onClick={handleAddToCart}
-              disabled={pet.stock === 0}
+              disabled={stock === 0}
               title="Tambah ke Keranjang"
               className="p-2 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white rounded-xl border border-emerald-200/80 hover:border-emerald-600 transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
             >
@@ -146,6 +172,7 @@ export function PetCard({ pet }) {
     </Link>
   );
 }
+
 
 // ==================== PRODUCT CARD ====================
 export function ProductCard({ product }) {
