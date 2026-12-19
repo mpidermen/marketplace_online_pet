@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { productService, categoryService } from "../../services/api";
 import { ProductCard, EmptyState, LoadingSpinner, formatRupiah } from "../../components/common/UIComponents";
@@ -10,6 +10,7 @@ export default function KatalogProdukPage() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
+  const requestId = useRef(0);
 
   const [search, setSearch] = useState(searchParams.get("search") || "");
   const [category, setCategory] = useState(
@@ -27,28 +28,45 @@ export default function KatalogProdukPage() {
   }, [searchParams]);
 
   const fetchProducts = async (overrideSearch) => {
+    const currentRequest = ++requestId.current;
+
     setLoading(true);
+
     try {
       const q = overrideSearch !== undefined ? overrideSearch : search;
-      const params = { limit: 24, sort: sortBy };
-      if (q) params.search = q;
+
+      const params = {
+        limit: 24,
+        sort: sortBy,
+      };
+
+      if (q.trim()) params.search = q.trim();
       if (category) params.category_id = category;
       if (maxPrice < 1000000) params.max_price = maxPrice;
 
       const res = await productService.getAll(params);
+
+      // Abaikan respons dari pencarian sebelumnya
+      if (currentRequest !== requestId.current) return;
+
       setProducts(res.data || []);
       setTotal(res.pagination?.total || 0);
     } catch (err) {
+      if (currentRequest !== requestId.current) return;
+
       console.error("Gagal fetch products:", err);
       setProducts([]);
+      setTotal(0);
     } finally {
-      setLoading(false);
+      if (currentRequest === requestId.current) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
     fetchProducts();
-  }, [category, sortBy, maxPrice, searchParams]);
+  }, [category, sortBy, maxPrice, search]);
 
   useEffect(() => {
     categoryService
@@ -59,7 +77,6 @@ export default function KatalogProdukPage() {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    fetchProducts();
   };
 
   const resetFilters = () => {
@@ -67,7 +84,6 @@ export default function KatalogProdukPage() {
     setCategory(0);
     setSortBy("newest");
     setMaxPrice(1000000);
-    fetchProducts("");
   };
 
   const activeCategoryName = categories.find((c) => c.category_id === category)?.name;

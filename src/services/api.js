@@ -233,21 +233,38 @@ function petPayload(d) {
   };
 }
 
+
 async function listPets(params = {}, { sellerId } = {}) {
-  let q = supabase.from("pets_view").select("*", { count: "exact" });
+  let q = supabase.from("pets_search_view").select("*", { count: "exact" });
+
   if (sellerId) q = q.eq("seller_id", sellerId);
+
   if (params.search) {
-    const s = cleanSearch(params.search);
-    if (s) q = q.or(`pet_name.ilike.%${s}%,breed.ilike.%${s}%,description.ilike.%${s}%`);
+    const keywords = cleanSearch(params.search)
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+
+    for (const word of keywords) {
+      q = q.ilike("search_text", `%${word}%`);
+    }
   }
+
   if (params.species) q = q.eq("species", params.species);
   if (params.gender) q = q.eq("gender", params.gender);
   if (params.max_price) q = q.lte("price", Number(params.max_price));
+
   q = applySort(q, params.sort);
+
   const { from, to } = range(params);
   const { data, count } = check(await q.range(from, to));
-  return { data, pagination: { total: count ?? data.length } };
+
+  return {
+    data,
+    pagination: { total: count ?? data.length },
+  };
 }
+
 
 export const petService = {
   getAll: (params) => listPets(params),
@@ -291,20 +308,50 @@ function productPayload(d) {
   };
 }
 
+
 async function listProducts(params = {}, { sellerId } = {}) {
   let q = supabase.from("products_view").select("*", { count: "exact" });
+
   if (sellerId) q = q.eq("seller_id", sellerId);
+
+  // Pencarian mendukung beberapa kata sekaligus
+  
   if (params.search) {
     const s = cleanSearch(params.search);
-    if (s) q = q.or(`product_name.ilike.%${s}%,description.ilike.%${s}%`);
+
+    if (s) {
+      const keywords = s.split(/\s+/).filter(Boolean);
+
+      keywords.forEach((word, index) => {
+        const param = `search_${index}`;
+
+        q = q.or(
+          `product_name.ilike.%${word}%,description.ilike.%${word}%`
+        );
+      });
+    }
   }
-  if (params.category_id) q = q.eq("category_id", Number(params.category_id));
-  if (params.max_price) q = q.lte("price", Number(params.max_price));
+
+
+  if (params.category_id) {
+    q = q.eq("category_id", Number(params.category_id));
+  }
+
+  if (params.max_price) {
+    q = q.lte("price", Number(params.max_price));
+  }
+
   q = applySort(q, params.sort);
+
   const { from, to } = range(params);
   const { data, count } = check(await q.range(from, to));
-  return { data, pagination: { total: count ?? data.length } };
+
+  return {
+    data,
+    pagination: { total: count ?? data.length },
+  };
 }
+
 
 export const productService = {
   getAll: (params) => listProducts(params),

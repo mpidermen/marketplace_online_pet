@@ -38,6 +38,7 @@ class PdoPetRepository implements PetRepositoryInterface
             $params[':category'] = $category;
         }
 
+        
         if ($keyword !== null && trim($keyword) !== '') {
             $keywords = preg_split('/\s+/', trim($keyword));
 
@@ -47,15 +48,19 @@ class PdoPetRepository implements PetRepositoryInterface
 
                 $sql .= "
                     AND (
-                        LOWER(p.pet_name) LIKE LOWER($param)
-                        OR LOWER(COALESCE(p.breed, '')) LIKE LOWER($param)
+                        LOWER(COALESCE(p.pet_name, '')) LIKE LOWER($param)
                         OR LOWER(COALESCE(p.species, '')) LIKE LOWER($param)
+                        OR LOWER(COALESCE(p.breed, '')) LIKE LOWER($param)
+                        OR LOWER(COALESCE(p.description, '')) LIKE LOWER($param)
+                        OR LOWER(COALESCE(p.gender, '')) LIKE LOWER($param)
+                        OR CAST(p.age_month AS TEXT) LIKE $param
                     )
                 ";
 
                 $params[$param] = $searchKeyword;
             }
         }
+
 
         $sql .= " ORDER BY p.created_at DESC";
 
